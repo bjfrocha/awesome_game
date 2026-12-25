@@ -23,14 +23,20 @@ Um jogo 3D para crianças que corre no navegador. Escolhes uma personagem e cais
 - **5 zonas em cada tema**, com cores e decoração próprias.
 - **Presentes secretos** que aparecem na toca, com uma personagem surpresa lá dentro.
 - **2 jogadores no mesmo ecrã:** cada um escreve o seu nome; o primeiro roda com A e D e anda com W e S, o segundo roda com ← → e anda com ↑ ↓. As personagens empurram-se uma à outra!
+- **Online:** os amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca. É preciso Internet. Quem sai a meio, ou perde a ligação, pode voltar a entrar com o mesmo código.
 
-O progresso fica guardado só no navegador de quem joga. O jogo não recolhe dados pessoais.
+## Privacidade
 
-O modo **Online** (salas com código) só funciona quando o jogo está aberto no Claude. Nesta página não está disponível.
+O progresso (moedas, personagens, metas) fica guardado só no navegador de quem joga. Não é preciso criar conta.
+
+No modo **Online**, o nome escrito, a personagem e a posição na corrida são enviados aos outros jogadores da sala através do [Supabase](https://supabase.com/). O jogo não os guarda em nenhuma base de dados. Quem souber ou adivinhar o código pode entrar na sala e ver os nomes, por isso é melhor usar uma alcunha em vez do nome verdadeiro.
+
+Quando o jogo está aberto no Claude, as salas usam o serviço do próprio Claude em vez do Supabase.
 
 ## Feito com
 
 - [Three.js](https://threejs.org/) para o 3D
+- [Supabase Realtime](https://supabase.com/realtime) para as salas online
 - Tipo de letra [Fredoka](https://fonts.google.com/specimen/Fredoka)
 
 É um só ficheiro, `index.html`, sem instalação nem compilação.

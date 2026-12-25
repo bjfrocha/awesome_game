@@ -2702,6 +2702,7 @@
         const keys = {};
         addEventListener('keydown', e => {
           if (e.target?.tagName === 'INPUT') return;
+          if ((e.code === 'Space' || e.code === 'Enter') && mode !== 'play' && mode !== 'count' && e.target?.closest?.('button')) return; // o botão focado trata da tecla
           if (['Space', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
           if (mode === 'menu' && ready && overlayIs('menu') && !e.repeat) { if (e.code === 'ArrowLeft' || e.code === 'KeyA') cycleChar(-1); if (e.code === 'ArrowRight' || e.code === 'KeyD') cycleChar(1) }
           if (mode === 'menu' || mode === 'over') { if (!e.repeat && (e.code === 'Space' || e.code === 'Enter') && ready && overlayIs(mode === 'menu' ? 'menu' : 'over')) again(); return }
@@ -2709,6 +2710,7 @@
           keys[e.code] = true;
         });
         addEventListener('keyup', e => { keys[e.code] = false });
+        addEventListener('blur', () => { for (const k in keys) keys[k] = false }); // fora da janela não chega o keyup
         const cvs = renderer.domElement; let pd = null; const pds = new Map();
         cvs.addEventListener('pointerdown', e => {
           const r = frame.getBoundingClientRect();
@@ -2899,7 +2901,11 @@
         $('goback').onclick = () => show('menu');
         $('play').onclick = () => ready && start(); $('again').onclick = again;
         $('resume').onclick = togglePause;
-        $('quit').onclick = $('tomenu').onclick = () => { if (S?.race && mode === 'pause') mpPres({ d: Math.round(S.dist * 10) / 10, a: false }); mode = 'menu'; reset(); clearGhosts(); show('menu') };
+        function bankRun() { // sair a meio da queda não perde as moedas nem as estrelas
+          bank += S.duo ? S.P.reduce((a, p) => a + Math.round(p.acorns * multFor(p.ch)), 0) : Math.round(S.acorns * mult());
+          stars += S.starsRun; save(); hot();
+        }
+        $('quit').onclick = $('tomenu').onclick = () => { if (mode === 'pause') bankRun(); if (S?.race && mode === 'pause') mpPres({ d: Math.round(S.dist * 10) / 10, a: false }); mode = 'menu'; reset(); clearGhosts(); show('menu') };
         $('pause').onclick = () => { if (mode === 'play' || mode === 'pause') togglePause() };
         $('mute').onclick = () => { // música e sons → só sons → nada
           if (!muted && !musicOff) musicOff = true; else if (!muted) { muted = true } else { muted = false; musicOff = false }
@@ -3031,7 +3037,7 @@
           // a câmara segue o meio dos dois jogadores
           let sx = 0, sy = 0; for (const p of L) { sx += Math.cos(p.th); sy += Math.sin(p.th) }
           if (L.length && (sx || sy)) S.cam += wrap(Math.atan2(sy, sx) - S.cam) * Math.min(1, dt * 3);
-          S.next -= v; if (S.next <= 0) S.next = spawnRow(-120);
+          S.next -= v; if (S.next <= 0) S.next += spawnRow(-120 - S.next - v); // conta o que passou do ponto, para a toca ser igual a qualquer fps
           for (const o of S.obs) {
             o.z += v; o.g.position.z = o.z; if (o.w) o.rot += o.w * dt; o.tick?.(dt, t);
             o.g.rotation.z = o.k === 'flame' || o.k === 'ice' ? 0 : o.rot;
@@ -3097,7 +3103,8 @@
             p.h.position.set(Math.cos(p.th) * (PR + .6), Math.sin(p.th) * (PR + .6), p.z); p.h.rotation.z = p.th + PI / 2;
             p.m.rotation.z = Math.max(-0.5, Math.min(0.5, -p.thv * 0.08)); animChar(p.m, t + p.i * 0.7);
             p.m.visible = !(p.inv > 0 && Math.floor(t * 14) % 2); p.sh.visible = p.shield;
-            const o = S.P[1 - p.i], dd = wrap(o.th - p.th); p.lb.position.x += ((o.alive && Math.abs(dd) < 1 ? -Math.sign(dd) * .7 : 0) - p.lb.position.x) * .2; // nomes não se tapamp.sh.scale.setScalar(1.15+Math.sin(t*6)*.05);
+            const o = S.P[1 - p.i], dd = wrap(o.th - p.th); p.lb.position.x += ((o.alive && Math.abs(dd) < 1 ? -Math.sign(dd) * .7 : 0) - p.lb.position.x) * .2; // nomes não se tapam
+            p.sh.scale.setScalar(1.15 + Math.sin(t * 6) * .05);
           }
         }
         function duoOver() {
@@ -3149,11 +3156,69 @@
         const pName = p => p.sameTab ? MP.nick : (clean(p.presence?.n) || 'Amigo');
         const pChar = p => CHARS.find(c => c.id === p.presence?.c) || CHARS[0];
         const peersNow = () => { try { return MP.nr ? MP.nr.peers().filter(p => p.kind === 'viewer') : [] } catch (e) { return [] } };
+        /* ---- fora do Claude: salas no Supabase Realtime (presença + mensagens) ---- */
+        const SUPA_URL = 'https://oarokueevjtagnsytrfm.supabase.co';
+        const SUPA_KEY = 'sb_publishable_Zmh2jl8aLA2zYrIOK1lxpg_s8LOe9gE'; // chave PÚBLICA do projeto (anon / publishable). Nunca pôr aqui a chave secreta (service_role)!
+        function loadScript(src, sri) { return new Promise((ok, ko) => { const e = document.createElement('script'); e.src = src; if (sri) { e.integrity = sri; e.crossOrigin = 'anonymous' } e.onload = ok; e.onerror = ko; document.head.append(e) }) }
+        async function supaRoom() {
+          if (!SUPA_KEY) return null;
+          if (!window.supabase?.createClient) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js', 'sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena'); // ao mudar de versão, mudar também o hash
+          // imita a sala do Claude: join(nome) → { peers(), presence(patch), onPeers(cb, perdida), leave() }
+          return {
+            join: name => new Promise((ok, ko) => {
+              const me = Math.random().toString(36).slice(2, 12), st = {}, others = new Map(), gone = new Set();
+              let cb = null, lost = null, done = false, dead = false, sendT = null, last = 0;
+              // um cliente novo por entrada: depois de uma falha, o canal antigo nunca é reaproveitado
+              const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 20 } } });
+              const ch = sb.channel(name, { config: { presence: { key: me }, broadcast: { self: false } } });
+              const fire = () => { try { cb?.() } catch (e) { } };
+              const send = () => { sendT = null; last = Date.now(); ch.send({ type: 'broadcast', event: 'p', payload: { id: me, s: st } }).catch(() => { }) };
+              const queue = () => { if (!dead && !sendT) sendT = setTimeout(send, Math.max(0, 100 - (Date.now() - last))) };
+              const beat = setInterval(queue, 3000); // de vez em quando volta a dizer quem é, para quem chegou depois
+              const close = () => { if (dead) return Promise.resolve(); dead = true; clearInterval(beat); clearTimeout(sendT); return sb.removeChannel(ch) };
+              ch.on('broadcast', { event: 'p' }, ({ payload }) => {
+                const id = payload?.id; if (typeof id !== 'string' || id === me || id.length > 16 || gone.has(id)) return;
+                const s = payload.s && typeof payload.s === 'object' && !Array.isArray(payload.s) ? payload.s : {};
+                others.set(id, { presence: s, t: Date.now(), on: others.get(id)?.on }); fire();
+              });
+              ch.on('presence', { event: 'sync' }, () => {
+                const keys = new Set(Object.keys(ch.presenceState())); let chg = false;
+                // quem já esteve na presença e deixou de estar, saiu; quem só mandou mensagens pode ainda estar a entrar
+                for (const [k, o] of others) if (!keys.has(k) && (o.on || Date.now() - o.t > 4000)) { others.delete(k); if (o.on) gone.add(k); chg = true }
+                for (const k of keys) {
+                  if (k === me) continue;
+                  gone.delete(k); const o = others.get(k);
+                  if (o) o.on = true; else { others.set(k, { presence: {}, t: Date.now(), on: true }); chg = true }
+                }
+                if (chg) fire();
+              });
+              ch.on('presence', { event: 'join' }, () => queue()); // quem chega fica logo a saber o nosso estado
+              ch.subscribe(async status => {
+                if (dead) return;
+                if (status === 'SUBSCRIBED') { if (!done) { done = true; await ch.track({ t: Date.now() }).catch(() => { }); dead ? ko(new Error('CLOSED')) : ok(nr) } }
+                else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                  const l = lost; lost = null; close().catch(() => { });
+                  if (!done) { done = true; ko(new Error(status)) } else l?.()
+                }
+              });
+              const nr = {
+                peers: () => [{ peer: me, kind: 'viewer', sameTab: true, presence: st }, ...[...others].map(([id, o]) => ({ peer: id, kind: 'viewer', sameTab: false, presence: o.presence }))],
+                presence: patch => { Object.assign(st, patch); queue(); return Promise.resolve() },
+                onPeers: (f, l) => { cb = f; lost = l },
+                leave: () => { lost = null; cb = null; return close() }
+              };
+            })
+          };
+        }
         function mpInit() {
           try { MP.nick = clean(localStorage.getItem('rv-nick')) } catch (e) { }
           if (!MP.nick) MP.nick = 'Jogador ' + (10 + Math.floor(Math.random() * 90));
           $('mnick').value = MP.nick;
-          if (typeof window.claude?.use !== 'function') { MP.state = 'off'; renderMulti(); return }
+          if (typeof window.claude?.use !== 'function') { // fora do Claude: Supabase
+            renderMulti();
+            supaRoom().then(r => { MP.room = r; MP.state = r ? 'lobby' : 'off'; renderMulti() }, () => { MP.state = 'off'; renderMulti() });
+            return;
+          }
           renderMulti();
           window.claude.use('room').then(r => { MP.room = r; MP.state = r ? 'lobby' : 'off'; renderMulti() }, () => { MP.state = 'off'; renderMulti() });
         }
@@ -3177,8 +3242,8 @@
         function readyPeers() { return peersNow().filter(p => p.sameTab ? MP.rdy : p.presence?.rdy === true) }
         function renderMulti() {
           const inRoom = !!MP.nr;
-          $('mtag').textContent = inRoom ? 'Sala ' + MP.code.toUpperCase() : MP.state === 'off' ? 'só no Claude' : '';
-          $('mstat').textContent = MP.state === 'off' ? 'O jogo online só funciona quando o jogo está aberto no Claude, com sessão iniciada. Podes sempre jogar sozinho!'
+          $('mtag').textContent = inRoom ? 'Sala ' + MP.code.toUpperCase() : MP.state === 'off' ? 'sem ligação' : '';
+          $('mstat').textContent = MP.state === 'off' ? 'Agora não foi possível ligar ao servidor do jogo online. Verifica a Internet e tenta mais tarde. Podes sempre jogar sozinho!'
             : MP.state === 'wait' ? 'A ligar ao servidor…' : inRoom ? 'Estás na sala. Quando todos carregarem em "Estou pronto!", alguém começa a corrida. Todos caem pela mesma toca!'
               : 'Escolhe um código de sala e diz-o aos teus amigos. Eles têm de abrir este jogo e escrever o mesmo código.';
           $('mjoinbox').hidden = inRoom || MP.state !== 'lobby'; $('mroombox').hidden = !inRoom;
@@ -3369,7 +3434,7 @@
           frozen = Math.max(0, frozen - dt);
           S.inv = Math.max(0, S.inv - dt); S.magnet = Math.max(0, S.magnet - dt); S.shake = Math.max(0, S.shake - dt);
           // geração
-          S.next -= v; if (S.next <= 0) S.next = spawnRow(-120);
+          S.next -= v; if (S.next <= 0) S.next += spawnRow(-120 - S.next - v); // conta o que passou do ponto, para a toca ser igual a qualquer fps
           // armadilhas
           for (const o of S.obs) {
             o.z += v; o.g.position.z = o.z;
