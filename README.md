@@ -1,6 +1,6 @@
 # Twins Game
 
-Um jogo 3D para crianças que corre no navegador. Escolhes uma personagem e cais por uma toca sem fim. Rodas à volta do túnel para fugir às armadilhas e apanhas moedas para ganhar novos amigos.
+Um jogo 3D que corre no navegador. Escolhes uma personagem e cais por uma toca sem fim. Rodas à volta do túnel para fugir às armadilhas e apanhas moedas para ganhar novos amigos.
 
 ## Como jogar
 
@@ -9,6 +9,13 @@ Um jogo 3D para crianças que corre no navegador. Escolhes uma personagem e cais
 - **Música:** cada tema tem a sua música de fundo. O botão ♫ muda entre música e sons, só efeitos sonoros, ou sem som.
 - Começas com um só coração. Apanha corações pelo caminho para ganhar mais.
 - Foge às placas, serras, lança-chamas e lasers. O gelo congela-te!
+
+## Modos de jogo
+
+- **Toca sem fim** (botão "Cair na toca"): cais até perderes todos os corações e tentas bater o teu recorde. Quanto mais fundo, mais depressa e com mais armadilhas.
+- **Níveis:** 25 níveis, 5 em cada tema, dos 500 aos 1700 metros. Chega à argola dourada para abrir o nível seguinte. Cada nível tem sempre a mesma toca e 3 estrelas para ganhar: chegar ao fim, não perder corações e apanhar as moedas pedidas. Não contam para o recorde nem têm presentes secretos.
+- **2 jogadores no mesmo ecrã:** cada um escreve o seu nome; o primeiro roda com A e D e anda com W e S, o segundo roda com ← → e anda com ↑ ↓. As personagens empurram-se uma à outra!
+- **Online:** os amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca. Durante a corrida veem-se todos os jogadores, cada um com a sua cor, e uma lista com a distância de cada um. É preciso Internet. Quem sai a meio, ou perde a ligação, pode voltar a entrar com o mesmo código.
 
 ## O que há no jogo
 
@@ -22,12 +29,10 @@ Um jogo 3D para crianças que corre no navegador. Escolhes uma personagem e cais
 - **Metas** diárias, semanais e mensais.
 - **5 zonas em cada tema**, com cores e decoração próprias.
 - **Presentes secretos** que aparecem na toca, com uma personagem surpresa lá dentro.
-- **2 jogadores no mesmo ecrã:** cada um escreve o seu nome; o primeiro roda com A e D e anda com W e S, o segundo roda com ← → e anda com ↑ ↓. As personagens empurram-se uma à outra!
-- **Online:** os amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca. É preciso Internet. Quem sai a meio, ou perde a ligação, pode voltar a entrar com o mesmo código.
 
 ## Privacidade
 
-O progresso (moedas, personagens, metas) fica guardado só no navegador de quem joga. Não é preciso criar conta.
+O progresso (moedas, personagens, metas, níveis) fica guardado só no navegador de quem joga. Não é preciso criar conta.
 
 No modo **Online**, o nome escrito, a personagem e a posição na corrida são enviados aos outros jogadores da sala através do [Supabase](https://supabase.com/). O jogo não os guarda em nenhuma base de dados. Quem souber ou adivinhar o código pode entrar na sala e ver os nomes, por isso é melhor usar uma alcunha em vez do nome verdadeiro.
 

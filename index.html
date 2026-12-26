@@ -331,6 +331,70 @@
       box-shadow: 0 5px 0 #0c6a6a
     }
 
+    .t7 {
+      grid-column: 1/-1;
+      background: #e0632a;
+      box-shadow: 0 5px 0 #96390f
+    }
+
+    .lvs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 6px 0 14px
+    }
+
+    .lv {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      min-height: 62px;
+      padding: 4px 2px;
+      border: 0;
+      border-radius: 14px;
+      background: #5b3fa8;
+      box-shadow: 0 4px 0 #38246e;
+      color: #fff;
+      font: 700 22px Fredoka, sans-serif;
+      cursor: pointer
+    }
+
+    .lv.now {
+      background: #c94f16;
+      box-shadow: 0 4px 0 #8a3209
+    }
+
+    .lv:disabled {
+      background: #d9cfe8;
+      box-shadow: none;
+      color: #6d6282;
+      cursor: default
+    }
+
+    .lst {
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: #ffd23f;
+      line-height: 1.2
+    }
+
+    .lst i {
+      font-style: normal;
+      opacity: .35;
+      color: #fff
+    }
+
+    #lvres {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0
+    }
+
+    #lvres li.no {
+      opacity: .6
+    }
+
+    .t7 small,
     .t5 small,
     .t6 small {
       font-size: 13px;
@@ -533,6 +597,33 @@
       color: #ffd23f
     }
 
+    #hl {
+      list-style: none;
+      margin: 0;
+      padding: 6px 10px;
+      max-width: 210px;
+      border-radius: 14px;
+      background: rgb(18 11 34/.65);
+      font-size: 14px;
+      line-height: 1.35
+    }
+
+    #hl li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px
+    }
+
+    #hl b {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    #hl .out {
+      opacity: .55
+    }
+
     .ttabs {
       display: flex;
       gap: 6px;
@@ -702,21 +793,21 @@
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 12px;
+      gap: 8px;
       align-items: center;
       background: #fff8ec;
       color: #2b1a10;
-      border-radius: 18px;
-      padding: 8px 18px 8px 8px;
-      box-shadow: 0 6px 0 #9b4dd8;
-      border: 3px solid #ff6ad5;
+      border-radius: 12px;
+      padding: 4px 10px 4px 4px;
+      box-shadow: 0 3px 0 #9b4dd8;
+      border: 2px solid #ff6ad5;
       pointer-events: none;
       max-width: 92%
     }
 
     @media(prefers-reduced-motion:no-preference) {
       #giftpop {
-        animation: gpop .5s cubic-bezier(.2, 1.6, .4, 1)
+        animation: gpop .25s cubic-bezier(.2, 1.6, .4, 1)
       }
     }
 
@@ -728,9 +819,9 @@
     }
 
     #giftpop img {
-      width: 120px;
+      width: 60px;
       aspect-ratio: 3/2;
-      border-radius: 12px;
+      border-radius: 8px;
       background: radial-gradient(circle, #5a4a9a, #1d1330);
       flex: none
     }
@@ -738,23 +829,29 @@
     #giftpop div {
       display: grid;
       justify-items: start;
-      gap: 2px
+      gap: 1px
     }
 
     #giftpop small {
       font-weight: 700;
       color: #d8467a;
-      font-size: 15px
+      font-size: 11px
     }
 
     #giftpop b {
-      font-size: 22px;
+      font-size: 15px;
       line-height: 1.1
     }
 
     #gptxt {
-      font-size: 14px;
+      font-size: 11px;
       color: #5a4a3a
+    }
+
+    #giftpop .rar {
+      font-size: 10px;
+      padding: 0 6px;
+      margin-top: 1px
     }
 
     .today {
@@ -1472,6 +1569,7 @@
           <div id="hv"><i></i></div>
         </div>
         <div class="pill" id="hr" hidden></div>
+        <ul id="hl" aria-label="Jogadores" hidden></ul>
         <div id="hm"></div>
       </div>
       <div id="sp" hidden><button id="acc">▲<br>Frente</button><button id="brk">▼<br>Trás</button></div>
@@ -1506,6 +1604,10 @@
             </div>
             <button class="big play" id="play" disabled>A carregar…</button>
             <div class="tiles">
+              <button class="tile t7" id="tolevels" disabled><svg viewBox="0 0 24 24">
+                  <path d="M5 21V3M5 4h13l-3 4 3 4H5" fill="#fff" stroke="#fff" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg><span>Níveis <small id="lvtag"></small></span></button>
               <button class="tile t1" id="togoals" disabled><svg viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.5" />
                   <circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="2.5" />
@@ -1575,11 +1677,23 @@
             nata…), <b>Fundo do mar</b> (peixes, polvos, golfinhos…), <b>Espaço</b> (astronautas, extraterrestres,
             robôs…) e <b>Dinossauros</b> (T-rex, tricerátopo, pterodáctilo…). A toca muda conforme o amigo que
             escolheres! Os repetidos dão estrelas para as Habilidades. Cumpre as Metas para ganhar prémios.</p>
+          <p><b>Níveis:</b> são 25, cada um com um fim. Passa um para abrir o seguinte e tenta ganhar as 3 estrelas de
+            cada!</p>
           <p><b>2 jogadores:</b> no mesmo computador, o Jogador 1 roda com A e D e anda com W e S; o Jogador 2 roda com
             ← → e anda com ↑ ↓. Podem empurrar-se! Num tablet, cada um arrasta o dedo no seu lado do ecrã.</p>
           <p><b>Online:</b> tu e os teus amigos abrem o jogo, entram na mesma sala com o mesmo código e fazem uma
             corrida pela mesma toca. Ganha quem cair mais fundo!</p>
           <button class="big alt" id="helpback">Percebi!</button>
+        </div>
+      </div>
+
+      <div class="ov" id="levels" hidden>
+        <div class="card wide">
+          <h2>Níveis</h2>
+          <p>Chega à argola dourada para abrir o nível seguinte. Cada nível tem 3 estrelas: chegar ao fim, não perder
+            corações e apanhar as moedas pedidas.</p>
+          <div id="lvlist"></div>
+          <button class="big alt" id="lvback">Voltar</button>
         </div>
       </div>
 
@@ -1705,9 +1819,12 @@
             <h3 id="mrest">Corrida</h3>
             <ol class="mlist rank" id="mrank"></ol>
           </div>
+          <ul id="lvres" hidden></ul>
           <p id="recline"><span>Recorde: </span><b id="best2">0</b> m</p>
           <p id="banked"></p>
           <button class="big" id="again">Cair outra vez</button>
+          <button class="big alt" id="lvagain" hidden>Repetir nível</button>
+          <button class="big alt" id="overlevels" hidden>Ver níveis</button>
           <button class="big alt" id="overgoals" hidden>Receber metas</button>
           <button class="big alt" id="tomenu">Menu</button>
         </div>
@@ -1800,8 +1917,10 @@
         ];
 
         /* ================= guardado ================= */
-        let best = 0, muted = false, musicOff = false, bank = 0, stars = 0, owned = ['raposa'], charId = 'raposa', upg = { mag: 0, gold: 0, shield: 0, heart: 0 }, goals = {}, tickets = 0;
+        let best = 0, muted = false, musicOff = false, bank = 0, stars = 0, owned = ['raposa'], charId = 'raposa', upg = { mag: 0, gold: 0, shield: 0, heart: 0 }, goals = {}, tickets = 0, lvs = [];
         const CH = () => CHARS.find(c => c.id === charId) || CHARS[0];
+        // por nível: 1 = chegou ao fim, 2 = sem perder corações, 4 = moedas pedidas
+        const cleanLvs = a => Array.isArray(a) ? a.slice(0, 25).map(x => x & 7) : [];
         function load() {
           try {
             best = +localStorage.getItem('rv4-best') || 0; muted = localStorage.getItem('rv-mute') === '1'; musicOff = localStorage.getItem('rv-music') === '0';
@@ -1812,6 +1931,7 @@
             const gg = JSON.parse(localStorage.getItem('rv-goals') || 'null'); if (gg && typeof gg === 'object') goals = gg;
             tickets = +localStorage.getItem('rv-tickets') || 0;
             charId = localStorage.getItem('rv-char') || 'raposa';
+            lvs = cleanLvs(JSON.parse(localStorage.getItem('rv-levels') || 'null'));
           } catch (e) { }
         }
         function save() {
@@ -1820,6 +1940,7 @@
             localStorage.setItem('rv-bank', bank); localStorage.setItem('rv-stars', stars);
             localStorage.setItem('rv-owned', JSON.stringify(owned)); localStorage.setItem('rv-char', charId); localStorage.setItem('rv-upg', JSON.stringify(upg));
             localStorage.setItem('rv-goals', JSON.stringify(goals)); localStorage.setItem('rv-tickets', tickets);
+            localStorage.setItem('rv-levels', JSON.stringify(lvs));
           } catch (e) { }
         }
 
@@ -2662,8 +2783,12 @@
 
         /* ================= estado ================= */
         let mode = 'menu', t = 0, th = 0, thv = 0, keyDir = 0, lastZone = 0, frozen = 0, flashT = 0;
-        function clearWorld() { if (S) { for (const o of S.obs) { W.remove(o.g); o.geo?.forEach(g => g.dispose()) } for (const i of S.items) W.remove(i.g); if (S.P) for (const p of S.P) { W.remove(p.h); p.lm.map.dispose(); p.lm.dispose() } } }
-        function reset(seed, race, duo) {
+        // argola dourada no fim de cada nível
+        const goalRing = new T3.Group();
+        for (const [rr, tr, col] of [[R - .5, .3, '#ffd23f'], [R - 1.05, .12, '#ffffff']]) goalRing.add(new T3.Mesh(new T3.TorusGeometry(rr, tr, 10, 48), new T3.MeshBasicMaterial({ color: col, fog: false })));
+        goalRing.visible = false; scene.add(goalRing);
+        function clearWorld() { goalRing.visible = false; if (S) { for (const o of S.obs) { W.remove(o.g); o.geo?.forEach(g => g.dispose()) } for (const i of S.items) W.remove(i.g); if (S.P) for (const p of S.P) { W.remove(p.h); p.lm.map.dispose(); p.lm.dispose() } } }
+        function reset(seed, race, duo, lvl) {
           clearWorld();
           const c = CH();
           S = {
@@ -2672,6 +2797,7 @@
             kv: 0, pz: 0, gifts: 0, giftLog: [], race: race || null, rng: seed != null ? mulberry(seed) : null
           };
           th = 0; thv = 0; frozen = 0; lastZone = 0;
+          if (lvl) { S.lvl = lvl; S.next = -60 } // num nível as armadilhas começam logo
           if (duo) { S.duo = true; S.cam = 0; S.P = duo.map((cid, i) => makePlayer(i, cid)) }
         }
         const pool = d => { const p = ['gap', 'gap', 'bars']; if (d > 120) p.push('saw', 'saw'); if (d > 300) p.push('flame', 'flame'); if (d > 500) p.push('laser', 'laser'); if (d > 700) p.push('ice'); if (d > 250) p.push('ice'); return p };
@@ -2681,14 +2807,14 @@
           const keep = rnd; if (S.rng) rnd = S.rng;
           try {
             S.rows++;
-            const D = S.sd, p = Math.min(1, D / 2500), k = pick(pool(D)), o = BUILD[k](p);
+            const D = S.sd + (S.lvl?.base || 0), p = Math.min(1, D / 2500), k = pick(pool(D)), o = BUILD[k](p);
             o.k = k; o.z = z; o.g.position.z = z; o.g.rotation.z = o.rot; W.add(o.g); S.obs.push(o);
             // moedas a guiar o caminho seguro
             const safe = o.center();
             const hc = 0.45 + 0.15 * upg.heart + (CH().pow === 'rainbow' ? 0.15 : 0) + (S.hearts === 1 ? 0.1 : 0);
             const gr = rnd(); // sempre tirado, para a corrida online ter a mesma toca para todos
             if (S.rows % 6 === 0) { const r1 = rnd(), r2 = rnd(), c = S.hearts < S.maxH && r1 < hc ? 'h' : r2 < 0.5 ? 's' : 'm'; addItem(c, safe, z + 9) }
-            else if (S.rows % 6 === 3 && gr < 0.35 && S.gifts < 2) { S.gifts++; addItem('g', safe, z + 9) } // presente secreto!
+            else if (S.rows % 6 === 3 && gr < 0.35 && S.gifts < 2 && !S.lvl) { S.gifts++; addItem('g', safe, z + 9) } // presente secreto!
             else if (rnd() < 0.85) {
               if (rnd() < 0.5) for (let j = 0; j < 6; j++)addItem('a', safe, z + 4 + j * 1.8);
               else { const a0 = rnd() * TAU; for (let j = 0; j < 7; j++)addItem('a', a0 + j * 0.28, z + 6 + j * 1.6) }
@@ -2736,13 +2862,16 @@
 
         /* ================= ecrãs ================= */
         let ready = false;
-        const OVS = ['menu', 'paused', 'over', 'shop', 'gacha', 'skills', 'goals', 'help', 'multi', 'duo'];
+        const OVS = ['menu', 'paused', 'over', 'shop', 'gacha', 'skills', 'goals', 'help', 'multi', 'duo', 'levels'];
         const overlayIs = id => !$(id).hidden;
         function show(id) {
           for (const o of OVS) $(o).hidden = o !== id;
           $('hud').hidden = !(mode === 'play' || mode === 'pause'); $('sp').hidden = mode !== 'play';
-          if (!S?.race) $('hr').hidden = true;
+          if (!S?.race) $('hr').hidden = $('hl').hidden = true;
           if (id === 'multi') renderMulti();
+          if (id === 'levels') renderLevels();
+          if (id === 'menu') $('lvtag').textContent = lvs.filter(x => x & 1).length + ' de ' + LEVELS.length;
+          if (id === 'over') { const l = !!S.lvl; $('lvres').hidden = $('overlevels').hidden = !l; $('lvagain').hidden = !(l && S.won && S.lvl.i < LEVELS.length - 1); $('recline').hidden = l }
           const c = CH();
           $('bank1').textContent = bank; $('best1').textContent = best; $('stars1').textContent = stars;
           if (id === 'menu') menuChar();
@@ -2784,7 +2913,36 @@
           } catch (e) { $('full').hidden = true }
         };
         if (!document.fullscreenEnabled && !document.documentElement.requestFullscreen) $('full').hidden = true;
-        function again() { if (S?.duo && mode === 'over') startDuo(); else if (S?.race && mode === 'over') backToRoom(); else start() }
+        function again() { if (S?.duo && mode === 'over') startDuo(); else if (S?.race && mode === 'over') backToRoom(); else if (S?.lvl && mode === 'over') startLevel(Math.min(LEVELS.length - 1, S.lvl.i + (S.won ? 1 : 0))); else start() }
+        /* ---- níveis: 5 por tema, sempre com a mesma toca ---- */
+        const LEVELS = Array.from({ length: 25 }, (_, i) => { const len = 500 + i * 50; return { i, len, base: i * 20, seed: 7001 + i * 977, coins: Math.round(len * 0.05), theme: THEMES[Math.floor(i / 5)].id } });
+        const lvStars = m => { const n = (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); return '★'.repeat(n) + (n < 3 ? '<i>' + '★'.repeat(3 - n) + '</i>' : '') };
+        function renderLevels() {
+          const now = LEVELS.findIndex(l => !(lvs[l.i] & 1));
+          $('lvlist').innerHTML = THEMES.map(t => '<h3>' + t.name + '</h3><div class="lvs">' + LEVELS.filter(l => l.theme === t.id).map(l => {
+            const m = lvs[l.i] || 0, open = l.i === 0 || m & 1 || lvs[l.i - 1] & 1, n = (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
+            return '<button class="lv' + (l.i === now ? ' now' : '') + '" data-i="' + l.i + '"' + (open ? '' : ' disabled') + ' aria-label="Nível ' + (l.i + 1) + (open ? ', ' + n + ' de 3 estrelas' : ', fechado') + '">' + (l.i + 1) + '<span class="lst">' + (open ? lvStars(m) : '') + '</span></button>'
+          }).join('') + '</div>').join('');
+        }
+        function startLevel(i) {
+          const l = LEVELS[i]; ensureGoals(); setTheme(l.theme); reset(l.seed, null, null, l);
+          mode = 'play'; hudKey = ''; show(null); SFX.power(); last = performance.now(); toast('Nível ' + (i + 1)); gToast('Chega aos ' + l.len + ' m · apanha ' + l.coins + ' moedas'); bump('runs', 1)
+        }
+        $('lvlist').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) startLevel(+b.dataset.i) });
+        $('tolevels').onclick = $('overlevels').onclick = () => { mode = 'menu'; reset(); show('levels') };
+        $('lvback').onclick = () => show('menu');
+        $('lvagain').onclick = () => startLevel(S.lvl.i);
+        function levelEnd(win) {
+          const l = S.lvl, n = l.i + 1, got = win ? 1 | (S.hitOnce ? 0 : 2) | (S.acorns >= l.coins ? 4 : 0) : 0, old = lvs[l.i] || 0, fresh = got & ~old;
+          const ns = (fresh & 1) + (fresh >> 1 & 1) + (fresh >> 2 & 1), nb = fresh & 1 ? 20 : 0;
+          for (let k = 0; k < l.i; k++) lvs[k] = lvs[k] || 0;
+          lvs[l.i] = old | got; stars += ns; bank += nb;
+          $('lvres').innerHTML = [[1, 'Chegar ao fim (' + l.len + ' m)'], [2, 'Não perder corações'], [4, 'Apanhar ' + l.coins + ' moedas (' + S.acorns + ')']].map(([b, s]) => '<li class="' + (got & b ? '' : 'no') + '">' + (got & b ? '★ ' : '☆ ') + s + '</li>').join('');
+          $('overh').textContent = win ? 'Nível ' + n + ' completo!' : 'Nível ' + n + ': quase!';
+          $('msg').textContent = !win ? 'Faltavam ' + Math.max(1, Math.ceil(l.len - S.dist)) + ' m. Tenta outra vez!' : l.i === LEVELS.length - 1 ? 'Chegaste ao último nível. Parabéns!' : got === 7 ? 'Perfeito! Três estrelas!' : 'Muito bem! O nível seguinte está aberto.';
+          $('again').textContent = win && l.i < LEVELS.length - 1 ? 'Nível seguinte' : 'Repetir nível';
+          return { ns, nb };
+        }
         function start(seed, race) { ensureGoals(); reset(seed, race); mode = 'play'; show(null); SFX.power(); last = performance.now(); toast(ZONES[0].name); bump('runs', 1) }
         function togglePause() {
           if (mode === 'play') { mode = 'pause'; show('paused'); save(); hot() }
@@ -2792,9 +2950,9 @@
         }
         function multFor(c) { return (1 + 0.1 * upg.gold) * (c.pow === 'gold' ? 1.25 : 1) * (c.pow === 'rainbow' ? 2 : 1) }
         const mult = () => multFor(CH());
-        function gameOver() {
-          mode = 'over'; SFX.over();
-          const m = Math.floor(S.dist), rec = m > best; if (rec) best = m;
+        function gameOver(win) {
+          mode = 'over'; S.won = !!win; if (win) { SFX.power(); setTimeout(SFX.star, 220) } else SFX.over();
+          const m = win ? S.lvl.len : Math.floor(S.dist), rec = !S.lvl && m > best; if (rec) best = m;
           const gain = Math.round(S.acorns * mult()); bank += gain; stars += S.starsRun; save(); hot();
           $('dm').textContent = m; $('ac').textContent = gain; $('st').textContent = S.starsRun;
           $('best2').textContent = best;
@@ -2804,6 +2962,10 @@
           frozen = 0;
           const race = !!S.race;
           $('mres').hidden = !race; $('again').textContent = race ? 'Voltar à sala' : 'Cair outra vez'; $('overh').textContent = 'Ups! Fim da queda';
+          if (S.lvl) {
+            const { ns, nb } = levelEnd(win); save(); hot(); $('st').textContent = S.starsRun + ns;
+            $('banked').textContent = '+' + (gain + nb) + ' moedas no mealheiro (tens ' + bank + ').' + (nb ? ' Inclui ' + nb + ' de prémio por passares o nível!' : '');
+          }
           if (race) { mpPres({ d: Math.round(S.dist * 10) / 10, a: false }); MP.rt = 0; renderRank() }
           show('over');
         }
@@ -2819,7 +2981,7 @@
           else { owned.push(c.id); txt = 'Novo amigo!' }
           save(); hot(); SFX.power(); setTimeout(SFX.star, 220);
           $('gpimg').src = portrait(c); $('gpname').textContent = c.name; $('gprar').innerHTML = rarTag(c.rar); $('gptxt').textContent = (who ? who + ' · ' : '') + txt;
-          $('giftpop').hidden = false; giftT = 3.4; S.giftLog.push(c.name);
+          $('giftpop').hidden = false; giftT = 1.6; S.giftLog.push(c.name);
         }
         function toast(s) { $('toast').textContent = s; $('toast').style.opacity = 1; toastT = 2.2 }
         function gToast(s) { $('gtoast').textContent = s; $('gtoast').style.opacity = 1; gtoastT = 2.8 }
@@ -3281,18 +3443,36 @@
           MP.go = go;
           if (mode !== 'count') { mode = 'count'; MP.cd = 3.4; MP.cdN = 0; show(null); fox.visible = true }
         }
+        // cada jogador da sala tem uma cor (nome na toca e na lista); a ordem é a mesma em todos os ecrãs
+        const MCOL = ['#ffb13b', '#7ec8ff', '#9ff08a', '#ff8fd0', '#c4a8ff', '#ffe066', '#7ef0e0', '#ff9a8a'];
+        const peerIds = () => peersNow().map(p => String(p.peer)).sort();
+        const peerCol = (ids, id) => MCOL[Math.max(0, ids.indexOf(String(id))) % MCOL.length];
+        function startAngle() { // lado a lado no arranque, para ninguém ficar tapado
+          const L = readyPeers().sort((a, b) => String(a.peer) < String(b.peer) ? -1 : 1), i = L.findIndex(p => p.sameTab), n = L.length;
+          return i < 0 ? 0 : (i - (n - 1) / 2) * Math.min(0.6, TAU / n);
+        }
         function startRace() {
+          const a0 = startAngle();
           for (const p of peersNow()) { const g = p.presence?.go; if (g && typeof g.id === 'string') MP.seen.add(g.id) }
           const go = MP.go; MP.go = null; MP.rdy = false; MP.won = false; MP.seen.add(go.id);
-          start(go.s, go.id);
-          mpPres({ rdy: false, r: go.id, d: 0, a: true, th: 0 });
+          start(go.s, go.id); th = a0;
+          mpPres({ rdy: false, r: go.id, d: 0, a: true, th: Math.round(wrap(th) * 1000) / 1000, pz: 0 });
         }
         function backToRoom() { mode = 'menu'; reset(); clearGhosts(); show('multi') }
         function standings() {
           const L = [];
-          for (const p of peersNow()) { const pr = p.presence || {}; if (p.sameTab || pr.r !== S.race) continue; L.push({ me: false, n: pName(p), d: num(pr.d, 0, 1e6), a: pr.a === true, c: pChar(p) }) }
-          L.push({ me: true, n: MP.nick, d: S.dist, a: mode === 'play' || mode === 'pause', c: CH() });
+          for (const p of peersNow()) { const pr = p.presence || {}; if (p.sameTab || pr.r !== S.race) continue; L.push({ id: p.peer, me: false, n: pName(p), d: num(pr.d, 0, 1e6), a: pr.a === true, c: pChar(p) }) }
+          L.push({ id: peersNow().find(p => p.sameTab)?.peer, me: true, n: MP.nick, d: S.dist, a: mode === 'play' || mode === 'pause', c: CH() });
           return L.sort((a, b) => b.d - a.d);
+        }
+        function renderLive(L) { // todos os jogadores da corrida, durante a queda
+          const ul = $('hl'), ids = peerIds(); ul.hidden = L.length < 2; ul.textContent = '';
+          L.forEach((x, i) => {
+            const li = document.createElement('li'), b = document.createElement('b'), st = document.createElement('span');
+            b.textContent = (i + 1) + '. ' + x.n + (x.me ? ' (tu)' : ''); b.style.color = peerCol(ids, x.id);
+            st.textContent = x.a ? Math.floor(x.d) + ' m' : 'caiu · ' + Math.floor(x.d) + ' m'; if (!x.a) li.className = 'out';
+            li.append(b, st); ul.append(li);
+          });
         }
         function renderRank() {
           const L = standings(), ol = $('mrank'); ol.textContent = '';
@@ -3312,23 +3492,23 @@
           g.fillStyle = 'rgba(18,11,34,.7)'; rr(g, 128 - w / 2, 6, w, 52, 24); g.fillStyle = col || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 33, 236);
           return new T3.CanvasTexture(c);
         }
-        function makeGhost(p) {
+        function makeGhost(p, col) {
           const ch = pChar(p), g = new T3.Group(), m = buildChar(ch); m.scale.setScalar(1.2); m.rotation.x = -0.25; g.add(m);
-          const n = pName(p), lm = new T3.SpriteMaterial({ map: labelTex(n), transparent: true, depthWrite: false, fog: false }), lb = new T3.Sprite(lm);
+          const n = pName(p), lm = new T3.SpriteMaterial({ map: labelTex(n, col), transparent: true, depthWrite: false, fog: false }), lb = new T3.Sprite(lm);
           lb.scale.set(2.4, .6, 1); lb.position.set(0, 2.9, 0); g.add(lb);
-          W.add(g); return { g, m, lm, cid: ch.id, n, d: num(p.presence?.d, 0, 1e6), th: num(p.presence?.th, -4, 4), ph: Math.random() * 5 };
+          W.add(g); return { g, m, lm, lb, col, cid: ch.id, n, d: num(p.presence?.d, 0, 1e6), th: num(p.presence?.th, -4, 4), ph: Math.random() * 5 };
         }
         function dropGhost(gh) { W.remove(gh.g); gh.lm.map.dispose(); gh.lm.dispose() }
         function clearGhosts() { for (const gh of MP.ghosts.values()) dropGhost(gh); MP.ghosts.clear() }
         function ghosts(dt) {
-          const want = new Set();
+          const want = new Set(), ids = peerIds();
           if (MP.nr && S?.race && mode !== 'menu') for (const p of peersNow()) {
-            const pr = p.presence || {}; if (p.sameTab || pr.r !== S.race || pr.a !== true) continue;
+            const pr = p.presence || {}, col = peerCol(ids, p.peer); if (p.sameTab || pr.r !== S.race || pr.a !== true) continue;
             want.add(p.peer); let gh = MP.ghosts.get(p.peer);
-            if (gh && (gh.cid !== pChar(p).id || gh.n !== pName(p))) { dropGhost(gh); gh = null }
-            if (!gh) { gh = makeGhost(p); MP.ghosts.set(p.peer, gh) }
+            if (gh && (gh.cid !== pChar(p).id || gh.n !== pName(p) || gh.col !== col)) { dropGhost(gh); gh = null }
+            if (!gh) { gh = makeGhost(p, col); MP.ghosts.set(p.peer, gh) }
             gh.d += (num(pr.d, 0, 1e6) - gh.d) * Math.min(1, dt * 6); gh.th += wrap(num(pr.th, -4, 4) - gh.th) * Math.min(1, dt * 8);
-            const z = -(gh.d - S.dist) + num(pr.pz, -9, 3); gh.g.visible = z > -70 && z < S.pz + 0.8; // os que ficam para trás não se veem
+            const z = -(gh.d - S.dist) + num(pr.pz, -9, 3); 
             if (mode === 'play' && Math.abs(z - S.pz) < 1.1) { // lado a lado: empurram-se (cada um afasta-se a si próprio)
               const d = wrap(gh.th - th), ad = Math.abs(d);
               if (ad < PUSHW) {
@@ -3337,7 +3517,11 @@
               }
               else gh.touch = false;
             } else gh.touch = false;
-            gh.g.position.set(Math.cos(gh.th) * (PR + .6), Math.sin(gh.th) * (PR + .6), z); gh.g.rotation.z = gh.th + PI / 2;
+            // veem-se sempre todos: quem vai muito à frente fica ao fundo da toca, quem ficou para trás aparece mesmo atrás de nós
+            const vz = Math.max(-45, Math.min(S.pz + 1.4, z)); let va = gh.th;
+            if (z > S.pz + 0.8) { const d = wrap(va - th); if (Math.abs(d) < 0.6) va = th + (d < 0 ? -0.6 : 0.6) } // sem tapar a nossa personagem
+            const k = 1 + Math.max(0, -vz) / 16; gh.lb.scale.set(2.4 * k, .6 * k, 1); // o nome lê-se mesmo ao longe
+            gh.g.position.set(Math.cos(va) * (PR + .6), Math.sin(va) * (PR + .6), vz); gh.g.rotation.z = va + PI / 2;
             animChar(gh.m, t + gh.ph);
           }
           for (const [k, gh] of MP.ghosts) if (!want.has(k)) { dropGhost(gh); MP.ghosts.delete(k) }
@@ -3356,7 +3540,7 @@
           MP.rt -= dt;
           if (MP.rt <= 0) {
             MP.rt = 0.4;
-            if (mode === 'play' || mode === 'pause') { const L = standings(), i = L.findIndex(x => x.me); $('hr').hidden = L.length < 2; $('hr').textContent = (i + 1) + '.º de ' + L.length }
+            if (mode === 'play' || mode === 'pause') { const L = standings(), i = L.findIndex(x => x.me); $('hr').hidden = L.length < 2; $('hr').textContent = (i + 1) + '.º de ' + L.length; renderLive(L) }
             if (mode === 'over') renderRank()
           }
         }
@@ -3415,8 +3599,9 @@
           if (mode !== 'play') { if (mode === 'menu') th += dt * 0.25; thv = 0; return }
           if (S.duo) { duoUpdate(dt, v); return }
 
-          S.speed = 14 + Math.min(22, S.dist * 0.011);
+          S.speed = 14 + Math.min(22, (S.dist + (S.lvl?.base || 0)) * 0.011);
           S.dist += v;
+          if (S.lvl) { goalRing.visible = true; goalRing.position.z = S.dist - S.lvl.len; goalRing.rotation.z = t }
           bump('dist', v); bump('runDist', S.dist); bump('zone', Math.floor(S.dist / ZLEN));
           if (!S.hitOnce) bump('runNoHit', S.dist);
           if (S.sm > 1.2) bump('boost', v);
@@ -3434,7 +3619,8 @@
           frozen = Math.max(0, frozen - dt);
           S.inv = Math.max(0, S.inv - dt); S.magnet = Math.max(0, S.magnet - dt); S.shake = Math.max(0, S.shake - dt);
           // geração
-          S.next -= v; if (S.next <= 0) S.next += spawnRow(-120 - S.next - v); // conta o que passou do ponto, para a toca ser igual a qualquer fps
+          S.next -= v;
+          if (S.next <= 0) { const z = -120 - S.next - v; S.next = S.lvl && S.dist - z > S.lvl.len - 8 ? Infinity : S.next + spawnRow(z) } // conta o que passou do ponto, para a toca ser igual a qualquer fps
           // armadilhas
           for (const o of S.obs) {
             o.z += v; o.g.position.z = o.z;
@@ -3475,6 +3661,7 @@
           }
           S.items = S.items.filter(i => { if (i.got) return false; if (i.z > 10) { W.remove(i.g); return false } return true });
           S.magDur = magDur;
+          if (S.lvl && S.dist >= S.lvl.len) gameOver(true);
         }
 
         let hudKey = '';
@@ -3496,7 +3683,7 @@
           if (mode === 'play' || mode === 'pause') {
             const hh = S.duo ? S.P.map(p => pn(p.i).slice(0, 10) + ' ' + (p.alive ? '♥'.repeat(p.hearts) : '✗')).join('   ') : '♥'.repeat(S.hearts),
               acn = S.duo ? S.P.reduce((a, p) => a + p.acorns, 0) : S.acorns, k = Math.floor(S.dist) + '|' + hh + '|' + acn;
-            if (k !== hudKey) { hudKey = k; $('hs').textContent = Math.floor(S.dist); $('ha').textContent = acn; $('hh').textContent = hh }
+            if (k !== hudKey) { hudKey = k; $('hs').textContent = Math.floor(S.dist) + (S.lvl ? ' / ' + S.lvl.len : ''); $('ha').textContent = acn + (S.lvl ? ' / ' + S.lvl.coins : ''); $('hh').textContent = hh }
             const mg = S.duo ? Math.max(...S.P.map(p => p.alive ? p.magnet : 0)) : S.magnet;
             $('hm').style.width = (mg / (S.magDur || 6) * 180) + 'px';
             $('hv').firstChild.style.width = Math.round(Math.min(100, (S.speed * S.sm - 6) / (36 * 1.7 - 6) * 100)) + '%';
@@ -3511,7 +3698,7 @@
 
         /* ================= arranque ================= */
         const H = window.claude?.hot;
-        function hot() { H?.snapshot?.(() => ({ best, muted, musicOff, bank, stars, owned, charId, upg, goals, tickets })) }
+        function hot() { H?.snapshot?.(() => ({ best, muted, musicOff, bank, stars, owned, charId, upg, goals, tickets, lvs })) }
         function boot(d) {
           load();
           if (d) {
@@ -3523,13 +3710,14 @@
             if (d.upg && typeof d.upg === 'object') for (const k in upg) upg[k] = Math.max(upg[k], +d.upg[k] || 0);
             if (typeof d.charId === 'string' && owned.includes(d.charId)) charId = d.charId;
             if (d.tickets > tickets) tickets = d.tickets;
+            cleanLvs(d.lvs).forEach((x, i) => { lvs[i] = (lvs[i] || 0) | x });
             if (d.goals && typeof d.goals === 'object' && !Object.keys(goals).length) goals = d.goals;
           }
           if (!owned.includes(charId)) charId = 'raposa';
           muteIcon();
           reset(); setFox(); hot(); show('menu');
           ready = true; $('play').disabled = false; $('play').textContent = 'Cair na toca';
-          for (const b of ['toshop', 'togacha', 'toskills', 'togoals', 'tomulti', 'toduo']) $(b).disabled = false;
+          for (const b of ['toshop', 'togacha', 'toskills', 'togoals', 'tomulti', 'toduo', 'tolevels']) $(b).disabled = false;
           mpInit();
           requestAnimationFrame(loop);
         }
