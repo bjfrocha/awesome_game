@@ -2,6 +2,8 @@
 
 Um jogo 3D que corre no navegador. Escolhes uma personagem e cais por uma toca sem fim. Rodas à volta do túnel para fugir às armadilhas e apanhas moedas para ganhar novos amigos.
 
+![Menu do jogo, com a raposa e os botões dos modos de jogo](docs/imagens/menu.jpg)
+
 ## Como jogar
 
 - **Rodar:** setas ← → ou A e D, ou arrastar o dedo para os lados.
@@ -29,6 +31,12 @@ Depois de instalado, joga-se sem Internet, menos o modo Online. Para se poder in
 - **2 jogadores no mesmo ecrã:** cada um escreve o seu nome; o primeiro roda com A e D e anda com W e S, o segundo roda com ← → e anda com ↑ ↓. As personagens empurram-se uma à outra!
 - **Online:** os amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca. Durante a corrida veem-se todos os jogadores, cada um com a sua cor, uma lista com a distância de cada um e um mapa que mostra quem vai à frente e quem ficou para trás. É preciso Internet. Quem sai a meio, ou perde a ligação, pode voltar a entrar com o mesmo código. Quem cria a sala pode torná-la **pública**: aparece numa lista e qualquer pessoa pode entrar. A sala sai da lista quando quem a criou sai.
 
+| Queda | Labirinto |
+| :---: | :---: |
+| ![A raposa a cair pela toca da Floresta, com uma placa à frente](docs/imagens/queda-floresta.jpg) | ![Labirinto visto de cima, com serras, gelo e moedas](docs/imagens/labirinto.jpg) |
+| **Túnel labirinto** | **Corrida online** |
+| ![Túnel labirinto visto por dentro, com paredes, moedas e uma serra](docs/imagens/tunel.jpg) | ![Corrida com quatro jogadores, a lista das distâncias e o mapa](docs/imagens/online.jpg) |
+
 ### Ranking por nível
 
 Cada nível tem a lista dos 10 mais rápidos. Os tempos entram sozinhos, com uma alcunha neutra ("Jogador 1234") que se pode mudar no ecrã do ranking. Quem não quiser aparecer pode sair e apagar os seus tempos.
@@ -41,6 +49,13 @@ Cada nível tem a lista dos 10 mais rápidos. Os tempos entram sozinhos, com uma
   - **Fundo do mar:** peixe-palhaço, caranguejo, estrela-do-mar, tartaruga, polvo, medusa e golfinho.
   - **Espaço:** astronautas, extraterrestres, robô, foguetão e disco voador.
   - **Dinossauros:** ovo, estegossauro, tricerátopo, pterodáctilo, braquiossauro e T-rex.
+
+| Pastelaria | Fundo do mar |
+| :---: | :---: |
+| ![Toca da Pastelaria](docs/imagens/queda-pastelaria.jpg) | ![Toca do Fundo do mar](docs/imagens/queda-mar.jpg) |
+| **Espaço** | **Dinossauros** |
+| ![Toca do Espaço](docs/imagens/queda-espaco.jpg) | ![Toca dos Dinossauros](docs/imagens/queda-dinossauros.jpg) |
+
 - **Habilidades** que se melhoram com estrelas.
 - **Metas** diárias, semanais e mensais.
 - **5 zonas em cada tema**, com cores e decoração próprias.
