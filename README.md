@@ -49,6 +49,16 @@ No modo **Online**, o nome escrito, a personagem e a posição na corrida são e
 
 Quando o jogo está aberto no Claude, as salas usam o serviço do próprio Claude em vez do Supabase.
 
+## Versões
+
+A versão aparece no fundo do menu, e o que mudou em cada uma está no [CHANGELOG.md](CHANGELOG.md). Os números seguem o formato `maior.menor.correção`:
+
+- **maior:** mudanças grandes, ou que alteram o progresso guardado;
+- **menor:** novidades, como um modo de jogo ou personagens;
+- **correção:** só arranjos.
+
+Para lançar uma versão, muda o número em `index.html` (procura `id="ver"`), acrescenta-a ao `CHANGELOG.md`, faz commit e cria a etiqueta: `git tag -a v1.0.0 -m "Versão 1.0.0"` e `git push origin v1.0.0`.
+
 ## Feito com
 
 - [Three.js](https://threejs.org/) para o 3D
