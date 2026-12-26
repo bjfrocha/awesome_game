@@ -2,6 +2,13 @@
 
 As versões seguem o formato `maior.menor.correção`, explicado no [README](README.md#versões).
 
+## 1.2.0 (2026-12-26)
+
+- **Gráficos com mais detalhe:** paredes com relevo, musgo e fendas, metais e moedas que refletem a luz, personagens com contorno de luz, bigodes e olhos com brilho.
+- **Toca mais viva:** cogumelos, corais, flores, ovos, cristais e guloseimas nas paredes, e poeira luminosa no ar.
+- **Labirintos** com sombras, paredes de pedra e terreno à volta.
+- A qualidade baixa sozinha nos aparelhos que não acompanham.
+
 ## 1.1.0 (2026-12-26)
 
 - **Túneis labirinto:** 25 níveis novos, com o labirinto enrolado por dentro da toca. Passam a ser 75 níveis: queda, labirinto e túnel à vez.

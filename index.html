@@ -1823,6 +1823,20 @@
         transition: none
       }
     }
+
+    /* brilho nos botões */
+    .tile,
+    .big:not(:disabled) {
+      background-image: linear-gradient(180deg, rgb(255 255 255/.24), rgb(255 255 255/.04) 46%, rgb(0 0 0/.07) 50%, rgb(0 0 0/.02))
+    }
+
+    .tile svg {
+      filter: drop-shadow(0 2px 0 rgb(0 0 0/.25))
+    }
+
+    .tile span {
+      text-shadow: 0 1px 2px rgb(0 0 0/.35)
+    }
   </style>
 </head>
 
@@ -1968,7 +1982,7 @@
             <button class="link" id="tohelp">Como jogar</button>
             <button class="link" id="install" hidden>Instalar o jogo</button>
             <!-- versão do jogo: mudar aqui e no CHANGELOG.md -->
-            <small id="ver">Versão 1.1.0</small>
+            <small id="ver">Versão 1.2.0</small>
           </div>
         </div>
       </div>
@@ -2425,21 +2439,55 @@
         }
         const ro = new ResizeObserver(resize); ro.observe(frame); resize();
 
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap; // só o sol dos labirintos faz sombras
+        /* ---- qualidade: baixa sozinha se o aparelho não acompanhar ---- */
+        let quality = 2, qSum = 0, qN = 0;
+        function qualityTick(ms) {
+          if (mode !== 'play' || ms > 250) { qSum = qN = 0; return }
+          qSum += ms; if (++qN < 90) return;
+          const avg = qSum / qN; qSum = qN = 0; if (avg < 28 || !quality) return;
+          quality--; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality ? 1.25 : 1)); if (S?.mz) S.mz.sun.castShadow = false; dust.visible = quality > 0
+        }
+        /* ---- materiais: brilho suave e contorno de luz; com textura, ganham relevo ---- */
+        const rimLight = sh => {
+          sh.fragmentShader = sh.fragmentShader.replace('#include <envmap_fragment>', '#include <envmap_fragment>\nfloat rimF = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.6); outgoingLight += (diffuseColor.rgb * .55 + .1) * rimF;')
+        };
+        const soft = o => {
+          const m = new T3.MeshPhongMaterial(Object.assign(o.map ? { specular: '#262626', shininess: 18, bumpMap: o.map, bumpScale: .075 } : { specular: '#333333', shininess: 32 }, o));
+          if (!o.map) m.onBeforeCompile = rimLight; return m
+        };
+        // reflexo de estúdio para metais e moedas
+        const envMap = (() => {
+          const face = (a, b, c) => { const v = document.createElement('canvas'); v.width = v.height = 64; const g = v.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, a); gr.addColorStop(.48, b); gr.addColorStop(.54, c); gr.addColorStop(1, '#2a2030'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(12, 8, 12, 20); return v };
+          const side = () => face('#ffffff', '#c8d4ea', '#5a5468'), t = new T3.CubeTexture([side(), side(), face('#ffffff', '#ffffff', '#eef2ff'), face('#3a3040', '#2a2030', '#2a2030'), side(), side()]); t.needsUpdate = true; return t
+        })();
+        const SMC = {}; const shiny = (c, k, em) => SMC[c + k + em] || (SMC[c + k + em] = new T3.MeshPhongMaterial({ color: c, specular: '#ffffff', shininess: 90, envMap, reflectivity: k, emissive: em || '#000000' }));
+
+        const METAL = shiny('#d4d8e2', .55);
         const MC = {};
-        const mat = (c, o) => { const k = 'l' + c + JSON.stringify(o || 0); return MC[k] || (MC[k] = new T3.MeshLambertMaterial(Object.assign({ color: c }, o))) };
+        const mat = (c, o) => { const k = 'l' + c + JSON.stringify(o || 0); return MC[k] || (MC[k] = soft(Object.assign({ color: c }, o))) };
         const bmat = (c, o) => { const k = 'b' + c + JSON.stringify(o || 0); return MC[k] || (MC[k] = new T3.MeshBasicMaterial(Object.assign({ color: c }, o))) };
         const G = {
-          sph: new T3.SphereGeometry(1, 16, 12), half: new T3.SphereGeometry(1, 14, 8, 0, TAU, 0, PI / 2),
-          box: new T3.BoxGeometry(1, 1, 1), cone: new T3.ConeGeometry(1, 1, 10), cyl: new T3.CylinderGeometry(1, 1, 1, 16),
-          dode: new T3.DodecahedronGeometry(1), oct: new T3.OctahedronGeometry(1), torus: new T3.TorusGeometry(.28, .08, 8, 18, PI),
-          cup: new T3.CylinderGeometry(1, .78, 1, 16, 1), donut: new T3.TorusGeometry(1, .45, 12, 28), ring: new T3.TorusGeometry(1, .12, 8, 28)
+          sph: new T3.SphereGeometry(1, 26, 18), half: new T3.SphereGeometry(1, 20, 10, 0, TAU, 0, PI / 2),
+          box: new T3.BoxGeometry(1, 1, 1), cone: new T3.ConeGeometry(1, 1, 18), cyl: new T3.CylinderGeometry(1, 1, 1, 26),
+          dode: new T3.DodecahedronGeometry(1), oct: new T3.OctahedronGeometry(1), torus: new T3.TorusGeometry(.28, .08, 12, 26, PI),
+          cup: new T3.CylinderGeometry(1, .78, 1, 22, 1), donut: new T3.TorusGeometry(1, .45, 18, 40), ring: new T3.TorusGeometry(1, .12, 12, 40)
         };
         function mk(geo, m, x, y, z, sx, sy, sz, parent) { const o = new T3.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy ?? sx, sz ?? sx); if (parent) parent.add(o); return o }
 
         /* ---- túnel ---- */
         const R = 5, PR = R - 1.15, PH = 0.5 / PR, TL = 170;
         const W = new T3.Group(); scene.add(W);
-        function canvasTex(w, h, draw, rx, ry) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t }
+        function weather(g, w, h) {
+          for (let i = 0; i < 16; i++) { // manchas largas de sujidade e de luz
+            const x = rnd() * w, y = rnd() * h, q = w * (.08 + rnd() * .16), c = rnd() < .6 ? '0,0,0' : '255,255,255';
+            for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) { if (x + dx + q < 0 || x + dx - q > w || y + dy + q < 0 || y + dy - q > h) continue; const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); gr.addColorStop(0, 'rgba(' + c + ',.13)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2) }
+          }
+          const im = g.getImageData(0, 0, w * 2, h * 2), d = im.data; let a = 12345; // grão fino, ponto a ponto
+          for (let i = 0; i < d.length; i += 4) { a = a * 1103515245 + 12345 & 0x7fffffff; const v = ((a >> 16 & 15) - 7.5) * .55; d[i] += v; d[i + 1] += v; d[i + 2] += v }
+          g.putImageData(im, 0, 0)
+        }
+        function canvasTex(w, h, draw, rx, ry) { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const g = c.getContext('2d'); g.scale(2, 2); draw(g, w, h); weather(g, w, h); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t }
         const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill() };
         const cobbles = (g, w, h, rowH, minW, maxW, base, spread) => {
           g.fillStyle = 'rgb(' + (base - 70) + ',' + (base - 70) + ',' + (base - 70) + ')'; g.fillRect(0, 0, w, h);
@@ -2451,7 +2499,13 @@
                 const gr = g.createLinearGradient(0, y, 0, y + rowH);
                 gr.addColorStop(0, 'rgb(' + (v + 28) + ',' + (v + 28) + ',' + (v + 28) + ')'); gr.addColorStop(1, 'rgb(' + (v - 30) + ',' + (v - 30) + ',' + (v - 30) + ')');
                 g.fillStyle = gr; rr(g, x + ox + 2, y + 2, sw - 4, rowH - 4, 9);
-                g.fillStyle = 'rgba(255,255,255,.18)'; rr(g, x + ox + 6, y + 4, sw - 12, 4, 2);
+                g.fillStyle = 'rgba(255,255,255,.2)'; rr(g, x + ox + 6, y + 4, sw - 12, 3, 2);
+                g.fillStyle = ['rgba(255,190,120,.1)', 'rgba(120,170,255,.09)', 'rgba(150,255,150,.07)'][v % 3]; rr(g, x + ox + 2, y + 2, sw - 4, rowH - 4, 9);
+                g.fillStyle = 'rgba(0,0,0,.28)'; rr(g, x + ox + 6, y + rowH - 6, sw - 12, 3, 2); // sombra em baixo
+                if (v % 11 === 0) { // lascas e fendas
+                  g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.beginPath(); const cx = x + ox + sw * .55; g.moveTo(cx, y + 4); g.lineTo(cx - 5, y + rowH * .35); g.lineTo(cx + 3, y + rowH * .6); g.lineTo(cx - 2, y + rowH * .8); g.stroke();
+                  g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.arc(x + ox + sw * .25, y + rowH * .6, 2.6, 0, TAU); g.arc(x + ox + sw * .32, y + rowH * .7, 1.5, 0, TAU); g.fill()
+                }
               }
               x += sw;
             }
@@ -2460,11 +2514,14 @@
         };
         const wallTex = canvasTex(512, 512, (g, w, h) => {
           cobbles(g, w, h, 32, 40, 96, 150, 50);
+          for (let i = 0; i < 26; i++) { // musgo nas juntas
+            const x = rnd() * w, y = Math.round(rnd() * 16) * 32; for (let k = 0; k < 26; k++) { g.fillStyle = pick(['rgba(110,170,80,.4)', 'rgba(150,205,100,.32)', 'rgba(60,110,50,.4)']); g.beginPath(); g.arc((x + (rnd() - .5) * 46 + w) % w, (y + (rnd() - .5) * 9 + h) % h, 1 + rnd() * 2.2, 0, TAU); g.fill() }
+          }
           g.strokeStyle = 'rgba(20,20,20,.35)'; g.lineWidth = 2;
           for (let i = 0; i < 6; i++) { g.beginPath(); let x = rnd() * w, y = rnd() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += rnd() * 30 - 15; y += 10 + rnd() * 22; g.lineTo(x, y) } g.stroke() }
         }, 6, TL / 12);
         // pastelaria: tabletes de chocolate / bolacha com granulado
-        const pastryTex = canvasTex(512, 512, (g, w, h) => {
+        const pastryTex = () => canvasTex(512, 512, (g, w, h) => {
           g.fillStyle = 'rgb(95,95,95)'; g.fillRect(0, 0, w, h);
           const cw = 64, chh = 48;
           for (let y = 0; y < h; y += chh)for (let x = (y / chh % 2) * cw / 2 - cw; x < w; x += cw) {
@@ -2480,7 +2537,7 @@
           for (let i = 0; i < 160; i++) { g.save(); g.translate(rnd() * w, rnd() * h); g.rotate(rnd() * PI); g.fillStyle = pick(sp); rr(g, -6, -2, 12, 4, 2); g.restore() }
         }, 6, TL / 12);
         // fundo do mar: areia com ondas, seixos e conchas
-        const seaTex = canvasTex(512, 512, (g, w, h) => {
+        const seaTex = () => canvasTex(512, 512, (g, w, h) => {
           g.fillStyle = 'rgb(150,150,150)'; g.fillRect(0, 0, w, h);
           for (let i = 0; i < 5000; i++) { g.fillStyle = rnd() < .5 ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.12)'; g.fillRect(rnd() * w, rnd() * h, 2, 2) }
           for (let y = 0; y < h; y += 26) { for (const [o, c] of [[0, 'rgba(255,255,255,.22)'], [5, 'rgba(0,0,0,.16)']]) { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= w; x += 8)g.lineTo(x, y + o + Math.sin(x / w * TAU * 4 + y) * 5); g.stroke() } }
@@ -2499,7 +2556,7 @@
           }
         }, 6, TL / 12);
         // espaço: painéis de nave com rebites e luzes
-        const spaceTex = canvasTex(512, 512, (g, w, h) => {
+        const spaceTex = () => canvasTex(512, 512, (g, w, h) => {
           g.fillStyle = 'rgb(80,80,80)'; g.fillRect(0, 0, w, h);
           const pw = 128, ph = 96;
           for (let y = 0; y < h; y += ph)for (let x = 0; x < w; x += pw) {
@@ -2515,7 +2572,7 @@
           }
         }, 6, TL / 12);
         // dinossauros: pedra com fósseis
-        const fossilTex = canvasTex(512, 512, (g, w, h) => {
+        const fossilTex = () => canvasTex(512, 512, (g, w, h) => {
           cobbles(g, w, h, 40, 50, 110, 150, 40);
           g.strokeStyle = 'rgba(40,30,20,.45)'; g.lineWidth = 3;
           for (let i = 0; i < 7; i++) { const x = rnd() * w, y = rnd() * h; g.beginPath(); for (let a = 0; a < TAU * 3; a += .2) { const r = 2 + a * 2.6; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) } g.stroke() }
@@ -2524,17 +2581,21 @@
           g.strokeStyle = 'rgba(30,50,20,.35)'; g.lineWidth = 2;
           for (let i = 0; i < 6; i++) { const x = rnd() * w, y = rnd() * h, a = rnd() * TAU; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 60, y + Math.sin(a) * 60); g.stroke(); for (let k = 1; k < 6; k++) { const px = x + Math.cos(a) * k * 10, py = y + Math.sin(a) * k * 10; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a + s * .9) * 14, py + Math.sin(a + s * .9) * 14); g.stroke() } } }
         }, 6, TL / 12);
-        const TEX = { floresta: wallTex, pastelaria: pastryTex, mar: seaTex, espaco: spaceTex, dinos: fossilTex };
-        const wallMat = new T3.MeshLambertMaterial({ color: '#9a6a40', map: wallTex, side: T3.BackSide });
+        const TEXF = { pastelaria: pastryTex, mar: seaTex, espaco: spaceTex, dinos: fossilTex }, TEXC = {};
+        const texOf = id => TEXF[id] ? TEXC[id] || (TEXC[id] = TEXF[id]()) : wallTex;
+        const wallMat = soft({ color: '#9a6a40', map: wallTex, side: T3.BackSide });
         const tube = new T3.Mesh(new T3.CylinderGeometry(R, R, TL, 56, 1, true), wallMat);
         tube.rotation.x = PI / 2; tube.position.z = -TL / 2 + 12; W.add(tube);
         const plateTex = canvasTex(256, 256, (g, w, h) => cobbles(g, w, h, 32, 44, 90, 200, 40), .3, .3);
-        const PMC = {}; const plateMat = c => PMC[c] || (PMC[c] = new T3.MeshLambertMaterial({ color: c, map: plateTex, emissive: new T3.Color(c).multiplyScalar(0.3) }));
-        const ringMat = new T3.MeshBasicMaterial({ color: '#ffd27a' }), ribMat = new T3.MeshLambertMaterial({ color: '#6b4226', map: wallTex });
+        const PMC = {}; const plateMat = c => PMC[c] || (PMC[c] = soft({ color: c, map: plateTex, emissive: new T3.Color(c).multiplyScalar(0.3) }));
+        const ringMat = new T3.MeshBasicMaterial({ color: '#ffd27a' }), ribMat = soft({ color: '#6b4226', map: wallTex });
+        // muitas pecinhas iguais numa só chamada de desenho
+        function dots(n, at, size, m, geo) { const im = new T3.InstancedMesh(geo || G.sph, m, n), M = new T3.Matrix4(); for (let i = 0; i < n; i++) { const [x, y, z] = at(i / n * TAU, i); M.makeScale(size, size, size); M.setPosition(x, y, z); im.setMatrixAt(i, M) } im.frustumCulled = false; return im }
         const rings = [];
         for (let i = 0; i < 16; i++) {
           const rib = i % 2 === 1, r = new T3.Mesh(rib ? new T3.TorusGeometry(R - .05, .28, 8, 64) : new T3.TorusGeometry(R - 0.03, 0.07, 6, 64), rib ? ribMat : ringMat);
           r.position.z = 10 - i * 11; W.add(r); rings.push(r);
+          if (rib) r.add(dots(18, a => [Math.cos(a) * (R - .33), Math.sin(a) * (R - .33), 0], .1, ringMat));
         }
         /* brilhos */
         const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T3.CanvasTexture(c) })();
@@ -2546,7 +2607,11 @@
         const streaks = [];
         function placeStreak(m, z) { const a = rnd() * TAU, r = 1.2 + rnd() * (R - 1.8); m.position.set(Math.cos(a) * r, Math.sin(a) * r, z) }
         for (let i = 0; i < 46; i++) { const m = new T3.Mesh(G.box, streakMat); m.scale.set(.035, .035, 3); placeStreak(m, -rnd() * 120); scene.add(m); streaks.push(m) }
-        const decoMat = new T3.MeshBasicMaterial({ color: '#ffd27a' });
+        // poeira e pirilampos
+        const motes = (n, at, size) => { const g = new T3.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set(at(), i * 3); g.setAttribute('position', new T3.BufferAttribute(p, 3)); const o = new T3.Points(g, new T3.PointsMaterial({ map: glowTex, size, transparent: true, opacity: .75, blending: T3.AdditiveBlending, depthWrite: false })); o.frustumCulled = false; return o };
+        const dust = motes(170, () => { const a = Math.random() * TAU, q = .6 + Math.random() * (R - 1); return [Math.cos(a) * q, Math.sin(a) * q, 6 - Math.random() * 90] }, .2); scene.add(dust);
+        function dustMove(v) { if (!dust.visible) return; const p = dust.geometry.attributes.position, a = p.array; for (let i = 0; i < a.length; i += 3) { a[i] += Math.sin(t * 1.3 + i) * .004; a[i + 1] += Math.cos(t * 1.1 + i) * .004; a[i + 2] += v; if (a[i + 2] > 7) a[i + 2] -= 92 } p.needsUpdate = true }
+        const decoMat = soft({ color: '#ffd27a', emissive: '#6a5020', flatShading: true, shininess: 90, specular: '#ffffff' });
         const decos = [];
         function placeDeco(d, z) {
           const zn = ZONES[zoneIdx()]; d.h.rotation.z = rnd() * TAU; d.h.position.z = z;
@@ -2615,13 +2680,36 @@
           mk(G.sph, mat(pick(['#ff6aa0', '#7ec8ff', '#ffd23f', '#9ff0c8', '#c49cff'])), R - 1.12, 0, 0, .08, .34, .34, candy);
           mk(G.ring, mat('#ffffff'), R - 1.18, 0, 0, .2, .2, .2, candy).rotation.y = PI / 2;
           for (let k = 0; k < 6; k++)mk(G.box, mat(pick(['#ff6aa0', '#7ec8ff', '#ffd23f', '#9ff0c8', '#ffffff'])), R - .05, (rnd() - .5) * 2, (rnd() - .5) * 3, .06, .08, .25, candy).rotation.x = rnd() * PI;
+          for (let k = 0; k < 5; k++) { const a = k * TAU / 5; mk(G.sph, mat('#fff4e6'), R - .02, Math.cos(a) * .22, Math.sin(a) * .22, .1, .17, .17, candy) } // natas à volta do pau
+          { const g2 = mk(G.half, mat(pick(['#ff5a78', '#8a5ae0', '#3fbf8a']), { shininess: 90, specular: '#ffffff' }), R - .02, .75, .7, .28, .26, .28, candy); g2.rotation.z = PI / 2 }
           // algas e bolhas (mar)
           for (let k = 0; k < 3; k++) { const b = mk(G.sph, mat(k === 1 ? '#3fb86a' : '#2f9a5a'), R - .95 + k * .12, (k - 1) * .3, (k - 1) * .25, 1 - k * .15, .08, .15, weed); b.rotation.z = (k - 1) * .25 }
           for (let k = 0; k < 3; k++)mk(G.sph, bmat('#c8f4ff', { transparent: true, opacity: .5 }), R - 1.6 - k * .5, (rnd() - .5) * .6, (rnd() - .5) * .6, .08 + k * .03, .08 + k * .03, .08 + k * .03, weed);
+          { // coral e estrela-do-mar
+            const cc = mat(pick(['#ff7a8a', '#ff9a4a', '#d070e0', '#ffd25a'])); for (let k = 0; k < 5; k++) { const a = (k - 2) * .38, b = mk(G.cyl, cc, R - .32, .75 + Math.sin(a) * .32, -.3, .05, .65, .05, weed); b.rotation.z = PI / 2 - a; mk(G.sph, cc, R - .32 - Math.cos(a) * .33, .75 + Math.sin(a) * .62, -.3, .085, .085, .085, weed) }
+            for (let k = 0; k < 5; k++) { const a = k * TAU / 5, b = mk(G.sph, mat('#ffb04a'), R - .04, -.7 + Math.cos(a) * .15, .6 + Math.sin(a) * .15, .05, .2, .07, weed); b.rotation.x = a }
+          }
+          for (const [y, z] of [[.6, .5], [-.5, -.7]]) { mk(G.half, mat('#8a6ae0'), R - .02, y, z, .12, .2, .12, fern).rotation.z = PI / 2; for (let k = 0; k < 5; k++) { const a = k * TAU / 5; mk(G.sph, mat('#ff9ac0'), R - .12, y + Math.cos(a) * .15, z + Math.sin(a) * .15, .04, .1, .1, fern) } mk(G.sph, bmat('#ffe066'), R - .18, y, z, .06, .07, .07, fern) } // flores
+          { const eg = mk(G.sph, mat('#fff0d0'), R - .28, -.55, .35, .32, .24, .24, fern); for (const [a, b] of [[.1, .15], [-.12, .1], [.02, -.18]]) mk(G.sph, mat('#c89a5a'), R - .42, -.55 + a, .35 + b, .06, .05, .05, fern) } // ovo
+          for (const s2 of [-1, 1]) { const an = mk(G.cyl, METAL, R - .4, s2 * .8, .2, .025, .8, .025, space); an.rotation.z = PI / 2; mk(G.sph, bmat(s2 > 0 ? '#ff5a6a' : '#6affc0'), R - .8, s2 * .8, .2, .07, .07, .07, space) } // antenas com luz
           const r1 = mk(G.cyl, mat('#5a3418'), R - .15, 0, 0, .16, 2.6, .16, root); r1.rotation.x = PI / 2; r1.rotation.y = .3;
           mk(G.sph, mat('#5a3418'), R - .2, 0, 1.2, .22, .22, .22, root);
-          for (let k = 0; k < 3; k++) { const c = mk(G.oct, decoMat, R - .3, (k - 1) * .35, (k - 1) * .3, .42 - k * .08, .16, .16, crys); c.rotation.z = (k - 1) * .3 }
+          for (let k = 0; k < 2; k++) { const b = mk(G.cyl, mat('#6b4020'), R - .12, .25 - k * .5, .4 - k * .9, .07, 1.3, .07, root); b.rotation.set(PI / 2, 0, .7 - k * 1.5) } // raízes finas
+          { // cogumelos e folhas
+            const cap = pick(['#e8402a', '#ff9a3a', '#9b6ae0', '#4fb3c8']);
+            for (const [y, z, q] of [[.5, -.4, 1], [.85, -.1, .65], [-.55, .7, .8]]) {
+              mk(G.cyl, mat('#f6ead2'), R - .3 * q, y, z, .09 * q, .55 * q, .09 * q, root).rotation.z = PI / 2;
+              const c = mk(G.half, mat(cap, { emissive: '#2a0c06' }), R - .52 * q, y, z, .3 * q, .24 * q, .3 * q, root); c.rotation.z = PI / 2;
+              for (const [a, b] of [[.12, .1], [-.12, .06], [.02, -.15]]) mk(G.sph, mat('#fff8ec'), R - .7 * q, y + a * q, z + b * q, .03 * q, .05 * q, .05 * q, root)
+            }
+            for (let k = 0; k < 4; k++) { const lf = mk(G.sph, mat(k % 2 ? '#5aa83e' : '#7cc452'), R - .18, -.3 + k * .12, -.9 - (k % 2) * .25, .3, .03, .12, root); lf.rotation.set(k, .4, k * .5 - .6) }
+          }
+          for (let k = 0; k < 3; k++) { const c = mk(G.oct, decoMat, R - .3, (k - 1) * .35, (k - 1) * .3, .62 - k * .12, .17, .17, crys); c.rotation.z = (k - 1) * .3 }
+          for (let k = 0; k < 4; k++) { const c = mk(G.oct, decoMat, R - .12, Math.cos(k * 1.7) * .6, Math.sin(k * 1.7) * .6, .26, .08, .08, crys); c.rotation.z = Math.cos(k * 1.7) * .6 }
+          mk(G.dode, mat('#4a4458', { flatShading: true }), R + .05, 0, 0, .28, .7, .7, crys); { const gl = glow('#ffffff', 1.5, .22); gl.position.set(R - .6, 0, 0); crys.add(gl) }
           mk(G.dode, mat('#3a2a22', { flatShading: true }), R - .2, 0, 0, .5, .4, .6, rock);
+          for (const [y, z, q] of [[.55, .35, .28], [-.5, -.3, .34], [.1, -.75, .2], [-.35, .7, .16]]) { const c = mk(G.dode, mat(q > .25 ? '#54403a' : '#2c211c', { flatShading: true }), R - .08, y, z, q, q, q, rock); c.rotation.set(y * 5, z * 4, q * 9) }
+          for (const [y, z] of [[.3, 0], [-.2, .35]]) mk(G.sph, bmat('#ff8a2a'), R - .04, y, z, .05, .14, .1, rock);
           W.add(h); const d = { h, root, crys, rock, candy, weed, space, fern }; placeDeco(d, 10 - i * (TL / 46)); decos.push(d);
         }
 
@@ -2630,7 +2718,7 @@
           if (KINDS[ch.kind]) return buildKind(ch);
           if (ch.kind) return buildCritter(ch);
           const g = new T3.Group(), body = new T3.Group(); g.add(body);
-          const B = ch.rainbow ? new T3.MeshLambertMaterial({ color: ch.body }) : mat(ch.body);
+          const B = ch.rainbow ? soft({ color: ch.body }) : mat(ch.body);
           const Wm = mat(ch.belly), F = mat(ch.face || ch.belly), L = mat(ch.leg), K = mat('#2a1810'), TP = ch.rainbow ? B : mat(ch.tip);
           mk(G.sph, B, 0, .78, 0, .42, .4, .72, body);
           mk(G.sph, Wm, 0, .64, -.12, .32, .28, .52, body);
@@ -2640,19 +2728,24 @@
           mk(G.sph, ch.ear === 'long' ? mat('#ff8fb3') : K, 0, 1.04, ch.ear === 'long' ? -1.14 : -1.2, .06, .05, .05, body);
           for (const s of [-1, 1]) {
             mk(G.sph, ch.eye ? bmat(ch.eye) : K, s * .16, 1.2, -.9, .06, .07, .05, body);
+            if (ch.eye) mk(G.sph, K, s * .165, 1.2, -.945, .022, .055, .02, body);
+            mk(G.sph, bmat('#ffffff'), s * .16 + .02, 1.228, -.94, .019, .019, .014, body); mk(G.sph, bmat('#ffffff'), s * .16 - .018, 1.18, -.943, .009, .009, .008, body);
+            mk(G.sph, mat('#ff9aa8'), s * .235, 1.07, -.905, .05, .03, .03, body);
+            for (let k = 0; k < 2; k++) { const w = mk(G.cyl, bmat('#fff6e8'), s * .22, 1.03 - k * .05, -1.0, .006, .26, .006, body); w.rotation.z = PI / 2 + s * (.12 - k * .28) } // bigodes
             if (ch.ear === 'point') { const e = mk(G.cone, B, s * .19, 1.5, -.6, .14, .34, .12, body); e.rotation.z = -s * .25; const n = mk(G.cone, K, s * .19, 1.47, -.67, .08, .22, .04, body); n.rotation.z = -s * .25 }
             else if (ch.ear === 'round') { mk(G.sph, F, s * .26, 1.4, -.58, .15, .15, .08, body); mk(G.sph, B, s * .26, 1.4, -.63, .09, .09, .04, body) }
             else { const e = mk(G.sph, B, s * .13, 1.72, -.55, .08, .36, .06, body); e.rotation.z = -s * .12; const n = mk(G.sph, mat('#ffb3c6'), s * .13, 1.72, -.6, .05, .27, .03, body); n.rotation.z = -s * .12 }
           }
+          for (const [x, y, z, q] of [[0, .9, -.5, .16], [-.1, .84, -.5, .12], [.1, .84, -.5, .12], [0, .78, -.56, .13]]) mk(G.cone, Wm, x, y, z, q * .8, q * 2, q * .7, body).rotation.x = PI - .5; // pelo do peito
           const tail = new T3.Group(); tail.position.set(0, .86, .6); body.add(tail);
           if (ch.tail === 'puff') mk(G.sph, TP, 0, 0, .1, .2, .2, .2, tail);
           else if (ch.tail === 'stripe') { for (let i = 0; i < 6; i++)mk(G.sph, i % 2 ? TP : B, 0, i * .07, .1 + i * .14, .2, .2, .11, tail) }
-          else if (ch.tail === 'thin') { const a = mk(G.cyl, B, 0, .25, .35, .06, .8, .06, tail); a.rotation.x = -1; const b = mk(G.cyl, B, 0, .7, .6, .06, .5, .06, tail); b.rotation.x = -.2 }
+          else if (ch.tail === 'thin') for (let i = 0; i < 14; i++) { const k = i / 13; mk(G.sph, i > 11 ? TP : B, 0, k * k * .75, Math.sin(k * 2) * .55, .075 - k * .02, .085, .085, tail) } // cauda fina e curva
           else { const a = mk(G.sph, B, 0, .16, .38, .21, .23, .52, tail); a.rotation.x = -.5; const b = mk(G.sph, TP, 0, .37, .78, .15, .16, .22, tail); b.rotation.x = -.5 }
           const legs = [];
           for (const [lx, lz, ph] of [[-.2, -.42, 0], [.2, -.42, PI], [-.2, .4, PI], [.2, .4, 0]]) {
             const lg = new T3.Group(); lg.position.set(lx, .58, lz);
-            mk(G.cyl, L, 0, -.26, 0, .08, .52, .08, lg); mk(G.sph, K, 0, -.53, -.04, .09, .06, .12, lg);
+            mk(G.cyl, L, 0, -.26, 0, .08, .52, .08, lg); mk(G.sph, K, 0, -.53, -.04, .1, .065, .13, lg); for (const k of [-1, 0, 1]) mk(G.sph, K, k * .05, -.545, -.15, .035, .035, .045, lg);
             body.add(lg); legs.push([lg, ph, lx]);
           }
           const sparks = [];
@@ -2663,7 +2756,7 @@
         /* personagens dos temas Pastelaria e Fundo do mar */
         function buildKind(ch) {
           const g = new T3.Group(), body = new T3.Group(); g.add(body);
-          const B = ch.rainbow ? new T3.MeshLambertMaterial({ color: ch.body }) : mat(ch.body), K = mat('#2a1810'), Wh = mat('#ffffff'), tail = new T3.Group(), legs = [], wings = []; body.add(tail);
+          const B = ch.rainbow ? soft({ color: ch.body }) : mat(ch.body), K = mat('#2a1810'), Wh = mat('#ffffff'), tail = new T3.Group(), legs = [], wings = []; body.add(tail);
           const cm = m => typeof m === 'string' ? mat(m) : m;
           const M = (geo, m, x, y, z, sx, sy, sz) => mk(geo, cm(m), x, y, z, sx, sy, sz, body);
           const H = {
@@ -3015,13 +3108,14 @@
         let fox = null;
         function setTheme(id) {
           document.body.dataset.theme = id;
-          if (id === curTheme) return; curTheme = id; wallMat.map = ribMat.map = TEX[id] || wallTex; ZONES = (THEMES.find(t => t.id === id) || THEMES[0]).zones; lastZone = 0;
+          if (id === curTheme) return; curTheme = id; wallMat.map = ribMat.map = wallMat.bumpMap = ribMat.bumpMap = texOf(id); ZONES = (THEMES.find(t => t.id === id) || THEMES[0]).zones; lastZone = 0;
           for (const d of decos) decoKind(d, ZONES[0].deco);
         }
         const themeOf = c => THEMES.find(t => t.id === c.theme) || THEMES[0];
         function setFox() { setTheme(CH().theme); if (fox) scene.remove(fox); fox = buildChar(CH()); fox.position.set(0, -PR - 0.6, 0); fox.rotation.x = -0.25; fox.scale.setScalar(1.2); scene.add(fox); mpPres({ c: charId }) }
-        const blob = new T3.Mesh(new T3.CircleGeometry(1, 24), new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .35, depthWrite: false }));
-        blob.rotation.x = -PI / 2; blob.position.set(0, -R + .04, -.1); blob.scale.set(.7, 1, 1); scene.add(blob);
+        const shadeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.55, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new T3.CanvasTexture(c) })();
+        const blob = new T3.Mesh(new T3.CircleGeometry(1.35, 24), new T3.MeshBasicMaterial({ map: shadeTex, transparent: true, opacity: .8, depthWrite: false }));
+        blob.rotation.x = -PI / 2; blob.position.set(0, -R + .12, -.1); blob.scale.set(.6, .85, 1); scene.add(blob);
         const shieldM = mk(G.sph, new T3.MeshBasicMaterial({ color: 0x4fb3ff, transparent: true, opacity: .22, depthWrite: false }), 0, -PR + .35, -.1, 1.15); scene.add(shieldM);
 
         /* ================= armadilhas ================= */
@@ -3031,12 +3125,11 @@
           s.absarc(0, 0, rOut, a0, a1, false);
           if (rIn > 0.01) { s.lineTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn); s.absarc(0, 0, rIn, a1, a0, true) } else s.lineTo(0, 0);
           s.closePath();
-          const g = new T3.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: Math.max(8, Math.ceil((a1 - a0) * 12)) });
-          g.translate(0, 0, -depth / 2); return g;
+          const g = new T3.ExtrudeGeometry(s, { depth: depth - .14, bevelEnabled: true, bevelThickness: .07, bevelSize: .07, bevelOffset: -.07, bevelSegments: 2, curveSegments: Math.max(8, Math.ceil((a1 - a0) * 12)) });
+          g.translate(0, 0, .07 - depth / 2); return g;
         }
         const zc = () => ZONES[zoneIdx()];
         function plateMats() { const z = zc(); return [plateMat(z.plate), bmat(z.ring)] }
-        const METAL = new T3.MeshPhongMaterial({ color: '#d4d8e2', shininess: 110, specular: '#ffffff' });
         const BUILD = {
           gap(p) { // placa com buraco
             const gw = 1.35 - p * 0.45, g0 = rnd() * TAU, g = new T3.Group();
@@ -3046,16 +3139,19 @@
               const a = s * gw / 2, e = mk(G.box, bmat(rc), Math.cos(a) * R / 2, Math.sin(a) * R / 2, .28, R, .22, .12, g); e.rotation.z = a;
               for (let k = 1; k < 4; k++) { const sp = glow(rc, 1.1, .55); sp.position.set(Math.cos(a) * R * k / 4, Math.sin(a) * R * k / 4, .4); g.add(sp) }
             }
-            mk(G.sph, bmat(rc), 0, 0, .28, .3, .3, .06, g);
+            mk(G.sph, bmat(rc), 0, 0, .28, .3, .3, .06, g); mk(G.ring, METAL, 0, 0, .27, .5, .5, .5, g);
+            const arc = q => (a, i) => { const b = gw / 2 + .16 + (i + .5) / 14 * (TAU - gw - .32); return [Math.cos(b) * R * q, Math.sin(b) * R * q, .26] };
+            const st1 = dots(14, arc(.86), .11, METAL), st2 = dots(14, arc(.5), .07, bmat(rc)); g.add(st1, st2);
             const w = p > 0.25 && rnd() < 0.45 ? (rnd() < 0.5 ? -1 : 1) * (0.35 + rnd() * 0.5) : 0;
-            return { g, rot: g0, w, d: .25, geo: [m.geometry], test(th) { return Math.abs(wrap(th - this.rot)) > gw / 2 - PH * 0.6 }, center() { return this.rot } };
+            return { g, rot: g0, w, d: .25, geo: [m.geometry, st1, st2], test(th) { return Math.abs(wrap(th - this.rot)) > gw / 2 - PH * 0.6 }, center() { return this.rot } };
           },
           bars(p) { // barras que rodam
             const n = 2 + Math.floor(rnd() * (p > 0.3 ? 3 : 2)), bw = 0.42, g = new T3.Group(), geo = sector(-bw / 2, bw / 2, .6, R + .05, .45), M = plateMats(), off = rnd() * TAU;
             const ang = []; for (let i = 0; i < n; i++) { const a = i * TAU / n; ang.push(a); const m = new T3.Mesh(geo, M); m.rotation.z = a; g.add(m) }
-            mk(G.cyl, bmat(zc().ring), 0, 0, 0, .7, .5, .7, g).rotation.x = PI / 2;
+            mk(G.cyl, bmat(zc().ring), 0, 0, 0, .7, .5, .7, g).rotation.x = PI / 2; mk(G.ring, METAL, 0, 0, .25, .72, .72, .8, g); mk(G.half, METAL, 0, 0, .24, .4, .2, .4, g).rotation.x = PI / 2;
+            const st = dots(n * 4, (a, i) => { const b = Math.floor(i / 4) * TAU / n, q = 1.3 + i % 4 * .95; return [Math.cos(b) * q, Math.sin(b) * q, .24] }, .1, METAL); g.add(st);
             const w = rnd() < 0.6 ? (rnd() < 0.5 ? -1 : 1) * (0.4 + p * 0.6) : 0;
-            return { g, rot: off, w, d: .23, geo: [geo], test(th) { return ang.some(a => Math.abs(wrap(th - this.rot - a)) < bw / 2 + PH * 0.8) }, center() { return this.rot + PI / n } };
+            return { g, rot: off, w, d: .23, geo: [geo, st], test(th) { return ang.some(a => Math.abs(wrap(th - this.rot - a)) < bw / 2 + PH * 0.8) }, center() { return this.rot + PI / n } };
           },
           saw(p) { // serras rotativas
             const n = 1 + Math.floor(rnd() * (p > 0.3 ? 3 : 2)), g = new T3.Group(), base = rnd() * TAU, ang = [], saws = [];
@@ -3110,7 +3206,7 @@
           },
           ice(p) { // cristais de gelo
             const n = 2 + Math.floor(rnd() * 2), g = new T3.Group(), base = rnd() * TAU, ang = [];
-            const im = new T3.MeshLambertMaterial({ color: '#bfe9ff', transparent: true, opacity: .85, emissive: '#3a7aa0' });
+            const im = soft({ color: '#bfe9ff', transparent: true, opacity: .85, emissive: '#3a7aa0' });
             for (let i = 0; i < n; i++) {
               const a = base + i * TAU / n, h = new T3.Group(); h.rotation.z = a; g.add(h); ang.push(a);
               const sp = glow('#9fe4ff', 2.4, .6); sp.position.set(R - 1.3, 0, 0); h.add(sp);
@@ -3122,8 +3218,8 @@
 
         /* ================= itens ================= */
         const ITEM0 = {
-          a() { const g = new T3.Group(), gm = mat('#ffc83d', { emissive: '#5a3a00' }), dm = mat('#d89a00', { emissive: '#3a2400' }); mk(G.cyl, gm, 0, 0, 0, .27, .07, .27, g).rotation.x = PI / 2; mk(G.ring, dm, 0, 0, .036, .2, .2, .2, g); mk(G.ring, dm, 0, 0, -.036, .2, .2, .2, g); mk(G.oct, mat('#fff1a8', { emissive: '#6a5a20' }), 0, 0, 0, .1, .1, .06, g); return g },
-          s() { const g = new T3.Group(); mk(G.sph, new T3.MeshLambertMaterial({ color: 0x4fb3ff, transparent: true, opacity: .6, emissive: '#123a60' }), 0, 0, 0, .4, .4, .4, g); mk(G.oct, bmat('#ffffff'), 0, 0, 0, .16, .16, .16, g); return g },
+          a() { const g = new T3.Group(), gm = shiny('#ffc83d', .4, '#5a3a00'), dm = shiny('#e8a800', .35, '#4a2c00'); mk(G.cyl, gm, 0, 0, 0, .27, .07, .27, g).rotation.x = PI / 2; mk(G.ring, dm, 0, 0, .036, .2, .2, .2, g); mk(G.ring, dm, 0, 0, -.036, .2, .2, .2, g); mk(G.oct, mat('#fff1a8', { emissive: '#6a5a20' }), 0, 0, 0, .1, .1, .06, g); return g },
+          s() { const g = new T3.Group(); mk(G.sph, soft({ color: 0x4fb3ff, transparent: true, opacity: .6, emissive: '#123a60' }), 0, 0, 0, .4, .4, .4, g); mk(G.oct, bmat('#ffffff'), 0, 0, 0, .16, .16, .16, g); return g },
           m() { const g = new T3.Group(); const t = new T3.Mesh(G.torus, mat('#e53950', { emissive: '#400010' })); t.rotation.z = PI; t.scale.setScalar(1.3); g.add(t); for (const s of [-1, 1]) mk(G.box, mat('#dddddd'), s * .36, .02, 0, .22, .15, .22, g); return g },
           h() { const g = new T3.Group(), m = mat('#ff5c8a', { emissive: '#40001a' }); for (const s of [-1, 1]) mk(G.sph, m, s * .14, .09, 0, .2, .2, .14, g); const c = mk(G.cone, m, 0, -.2, 0, .33, .4, .16, g); c.rotation.z = PI; return g }
         };
@@ -3214,16 +3310,18 @@
           // placa no chão: no túnel vai aos bocados, para acompanhar a curva
           const slab = (g, m, w, dp, up) => { if (!tun) { mk(G.box, m, 0, up, 0, w, .02, dp, g); return } const c = new T3.Group(); c.position.y = RT; g.add(c); for (let i = 0; i < 4; i++) { const p = new T3.Group(); p.rotation.z = (i - 1.5) * w / 4 / RT; c.add(p); mk(G.box, m, 0, -RT + up + .03, 0, w / 4, .02, dp, p) } };
           const z = ZONES[l.zone], own = [];
-          sc.background = new T3.Color(z.fog); sc.add(new T3.HemisphereLight(0xffffff, 0x6a5a8a, .8));
-          const sun = new T3.DirectionalLight(0xffffff, .6); sun.position.set(-5, 10, 4); sc.add(sun);
+          sc.background = new T3.Color(z.fog); sc.add(new T3.HemisphereLight(0xffffff, 0x6a5a8a, tun ? .8 : .62));
+          const sun = new T3.DirectionalLight(0xfff4e0, tun ? .6 : .85); sun.position.set(-5, 10, 4); sc.add(sun, sun.target);
+          if (!tun && quality === 2) { sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); const c = sun.shadow.camera; c.left = c.bottom = -24; c.right = c.top = 24; c.near = 1; c.far = 80; sun.shadow.bias = -.001; sun.shadow.normalBias = .04 }
           // paredes: [centro x, centro z, meia largura, meia profundidade]
           const walls = [], L2 = (CELL + WALLW) / 2, h = WALLW / 2;
           for (let y = 0; y < ny; y++) for (let x = 0; x < n; x++) {
             if (!open[at(x, y)][0]) walls.push([px(x) + CELL / 2, py(y), h, L2]); if (!open[at(x, y)][1]) walls.push([px(x), py(y) + CELL / 2, L2, h]);
             if (!x && !tun) walls.push([px(0) - CELL / 2, py(y), h, L2]); if (!y) walls.push([px(x), py(0) - CELL / 2, L2, h]);
           }
-          const tx = (TEX[l.theme] || wallTex).clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = T3.RepeatWrapping; tx.offset.set(0, 0); tx.repeat.set(tun ? Math.round(n / 3) : n / 3, tun ? (ny * CELL + 16) / CELL / 3 : n / 3);
-          const fm = new T3.MeshLambertMaterial({ map: tx, color: new T3.Color(z.wall).lerp(new T3.Color('#ffffff'), .15) }), wm = new T3.MeshLambertMaterial({ color: z.plate }), tm = new T3.MeshLambertMaterial({ color: new T3.Color(z.ring), emissive: new T3.Color(z.ring).multiplyScalar(.25) });
+          const tx = texOf(l.theme).clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = T3.RepeatWrapping; tx.offset.set(0, 0); tx.repeat.set(tun ? Math.round(n / 3) : n / 3, tun ? (ny * CELL + 16) / CELL / 3 : n / 3);
+          const fm = soft({ map: tx, color: new T3.Color(z.wall).lerp(new T3.Color('#ffffff'), .15) }), wx = tx.clone(), wm = soft({ map: wx, color: new T3.Color(z.plate).lerp(new T3.Color('#ffffff'), .12), emissive: new T3.Color(z.plate).multiplyScalar(.24) }), tm = soft({ color: new T3.Color(z.ring).multiplyScalar(.8), emissive: new T3.Color(z.ring).multiplyScalar(.2), specular: '#0a0a0a' });
+          wx.needsUpdate = true; wx.repeat.set(.5, .19);
           const fg = tun ? new T3.CylinderGeometry(RT, RT, ny * CELL + 16, 64, 1, true) : new T3.PlaneGeometry(n * CELL, n * CELL), fl = new T3.Mesh(fg, fm); fl.rotation.x = -PI / 2; rt.add(fl);
           if (tun) { fm.side = T3.BackSide; fl.position.z = 6; sc.fog = new T3.Fog(z.fog, 12, 58) }
           const M4 = new T3.Matrix4(), RZ = new T3.Matrix4(), ms = [];
@@ -3236,7 +3334,17 @@
             }
           });
           const im = new T3.InstancedMesh(G.box, [wm, wm, tm, wm, wm, wm], ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.frustumCulled = false; rt.add(im);
-          own.push(tx, fm, wm, tm, fg, im);
+          if (!tun) { // terreno à volta, com pedras e cristais do tema
+            im.castShadow = im.receiveShadow = fl.receiveShadow = true;
+            const E = n * CELL / 2, gx = tx.clone(), gg = new T3.PlaneGeometry(E * 2 + 90, E * 2 + 90), gm = soft({ map: gx, color: new T3.Color(z.wall).multiplyScalar(.34) }), gr = new T3.Mesh(gg, gm); gx.needsUpdate = true; gx.repeat.set((E * 2 + 90) / 11, (E * 2 + 90) / 11);
+            gr.rotation.x = -PI / 2; gr.position.y = -.5; gr.receiveShadow = true; rt.add(gr);
+            const round = () => { const q = E + 1.6 + Math.random() * 13, o = (Math.random() * 2 - 1) * (E + 13), k = Math.random() * 4 | 0; return k < 2 ? [k ? q : -q, o] : [o, k > 2 ? q : -q] };
+            const many2 = (geo, m, c, lo, hi, tall) => { const o = new T3.InstancedMesh(geo, m, c), M = new T3.Matrix4(), Q = new T3.Quaternion(), P = new T3.Vector3(), Z = new T3.Vector3(); for (let i = 0; i < c; i++) { const [x, y] = round(), q = lo + Math.random() * (hi - lo); Q.setFromEuler(new T3.Euler((Math.random() - .5) * .6, Math.random() * 6, (Math.random() - .5) * .6)); M.compose(P.set(x, -.5 + q * .3, y), Q, Z.set(q, q * tall, q)); o.setMatrixAt(i, M) } o.frustumCulled = false; o.castShadow = o.receiveShadow = true; rt.add(o); own.push(o) };
+            const rm = soft({ color: new T3.Color(z.wall).multiplyScalar(.6), flatShading: true }), cm = soft({ color: z.ring, emissive: new T3.Color(z.ring).multiplyScalar(.3), flatShading: true, shininess: 90 });
+            many2(G.dode, rm, 90, .3, 1.3, .8); many2(G.oct, cm, 44, .18, .45, 2.6); own.push(gx, gg, gm, rm, cm)
+          }
+          const air = motes(tun ? 110 : 130, () => tun ? (() => { const a = Math.random() * TAU, q = Math.random() * (RT - 1); return [Math.cos(a) * q, Math.sin(a) * q, (Math.random() - .5) * ny * CELL] })() : [(Math.random() - .5) * n * CELL * 1.3, .6 + Math.random() * 3.5, (Math.random() - .5) * n * CELL * 1.3], tun ? .22 : .32); air.material.color.set(z.ring); rt.add(air); own.push(air.geometry, air.material);
+          own.push(tx, wx, fm, wm, tm, fg, im, { dispose() { sun.shadow.map?.dispose() } });
           // moedas em casas ao acaso, muitas fora do caminho mais curto
           const cells = []; for (let i = 0; i < n * ny; i++) if (dist[i] > 0 && i !== at(...far)) cells.push(i);
           const coins = []; for (let k = Math.round(n * ny * .18); k > 0; k--) { const c = cells.splice(ri(cells.length), 1)[0], g = ITEM.a(), x = px(c % n), y = py(Math.floor(c / n)); g.position.y = .8; g.scale.setScalar(1.5); coins.push({ x, y, spin: g.userData.spin, g: put(new T3.Group().add(g), x, y) }) }
@@ -3271,7 +3379,8 @@
           });
           const extra = saws.filter(o => way.has(o.c)).length * 2 + ices.length;
           const bub = mk(G.sph, bmat('#4fb3ff', { transparent: true, opacity: .25, depthWrite: false }), 0, .6, 0, .95, .95, .95, me);
-          return { sc, rt, tun, RT, wd, put, own, walls, coins, ex, ey, ring, me, body, arrow, x, y, cx: x, cy: y, jx: 0, jy: 0, time: 0, need: Math.ceil(coins.length * .6), limit: Math.ceil((steps * CELL / 6 * 1.9 + 8 + extra) / 5) * 5, n, open, dist, far, saws, ices, bub, vx: 0, vy: 0 };
+          if (!tun) { const cast = o => o.traverse(m => { if (m.isMesh && m !== sh && m !== bub && !m.material.transparent) m.castShadow = true }); cast(me); arrow.traverse(m => { m.castShadow = false }); for (const c of coins) cast(c.g); for (const o of saws) cast(o.b); cast(exit); sh.visible = !sun.castShadow }
+          return { sc, sun, sh, air, rt, tun, RT, wd, put, own, walls, coins, ex, ey, ring, me, body, arrow, x, y, cx: x, cy: y, jx: 0, jy: 0, time: 0, need: Math.ceil(coins.length * .6), limit: Math.ceil((steps * CELL / 6 * 1.9 + 8 + extra) / 5) * 5, n, open, dist, far, saws, ices, bub, vx: 0, vy: 0 };
         }
         function mazeUpdate(dt) {
           const z = S.mz; z.time += dt;
@@ -3318,6 +3427,8 @@
           z.put(z.me, z.x, z.y); animChar(z.body, z.go && mode === 'play' ? t * 1.6 : t * .5);
           z.me.visible = !(S.inv > 0 && Math.floor(t * 14) % 2); z.bub.visible = S.shield;
           for (const o of z.saws) { o.b.position.set(o.ax === 'x' ? o.off : 0, -.35 + .8 * o.up, o.ax === 'y' ? o.off : 0); o.b.rotation.y = t * 14 }
+          if (!z.tun) { z.sun.position.set(z.cx - 9, 26, z.cy + 8); z.sun.target.position.set(z.cx, 0, z.cy); z.sh.visible = !z.sun.castShadow } // a sombra acompanha a câmara
+          z.air.position.y = Math.sin(t * .6) * .25; z.air.visible = quality > 0;
           const sh = S.shake > 0 ? (rnd() - .5) * .3 : 0;
           z.arrow.rotation.y = Math.atan2(z.wd(z.x - z.ex), z.y - z.ey);
           z.ring.rotation.y = t * 1.5; for (const c of z.coins) c.spin.rotation.y = t * 3;
@@ -3605,7 +3716,7 @@
           try {
             if (!pr) {
               pr = { r: new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s: new T3.Scene(), c: new T3.PerspectiveCamera(32, 1.5, .1, 50) };
-              pr.r.setSize(300, 200, false); pr.s.add(new T3.HemisphereLight(0xffffff, 0x6a5a8a, .95));
+              pr.r.setSize(450, 300, false); pr.s.add(new T3.HemisphereLight(0xffffff, 0x6a5a8a, .95));
               const d = new T3.DirectionalLight(0xffffff, .7); d.position.set(4, 6, 2); pr.s.add(d);
               pr.c.position.set(3.6, 1.7, -1.7); pr.c.lookAt(0, .95, -.2);
             }
@@ -4104,7 +4215,7 @@
           const d = S ? S.dist : 0, f = d / ZLEN, i = Math.floor(f), k = f - i, m = k < 0.85 ? 0 : (k - 0.85) / 0.15, s = m * m * (3 - 2 * m);
           const a = ZONES[i % ZONES.length], b = ZONES[(i + 1) % ZONES.length];
           cW.copy(a.cw).lerp(b.cw, s); cF.copy(a.cf).lerp(b.cf, s); cR.copy(a.cr).lerp(b.cr, s);
-          wallMat.color.copy(cW); scene.fog.color.copy(cF); scene.background.copy(cF); ringMat.color.copy(cR); decoMat.color.copy(cR);
+          wallMat.color.copy(cW); scene.fog.color.copy(cF); scene.background.copy(cF); ringMat.color.copy(cR); decoMat.color.copy(cR); decoMat.emissive.copy(cR).multiplyScalar(.45); dust.material.color.copy(cR);
           ribMat.color.copy(cW).multiplyScalar(0.7);
           endMat.color.copy(cR); rim.color.copy(cR); deep.color.copy(cR); streakMat.color.copy(cR).lerp(WHITE, 0.5);
           lamp.color.copy(cR).lerp(WHITE, 0.6);
@@ -4125,7 +4236,7 @@
           wallMat.map.offset.y -= v / 14;
           for (const r of rings) { r.position.z += v; if (r.position.z > 12) r.position.z -= 16 * 11 }
           const sm = S ? S.sm : 1; streakMat.opacity = mode === 'play' ? 0.12 + 0.3 * Math.max(0, sm - 0.6) : 0.12;
-          for (const m of streaks) { m.position.z += v * 1.6; m.scale.z = 1.5 + v * 4; if (m.position.z > 8) placeStreak(m, -100 - rnd() * 30) }
+          dustMove(v); for (const m of streaks) { m.position.z += v * 1.6; m.scale.z = 1.5 + v * 4; if (m.position.z > 8) placeStreak(m, -100 - rnd() * 30) }
           for (const d of decos) { d.h.position.z += v; if (d.h.position.z > 12) placeDeco(d, d.h.position.z - TL) }
           for (const p of parts) if (p.l > 0) { p.l -= dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.scale.setScalar(.13 * Math.max(0, p.l / .7) + .01); if (p.l <= 0) p.m.visible = false }
           if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0 }
@@ -4228,7 +4339,7 @@
         }
         let last = performance.now();
         function loop(now) {
-          const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+          const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); qualityTick(now - last); last = now;
           update(dt); draw();
           requestAnimationFrame(loop);
         }
