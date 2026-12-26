@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Twins Game",
+  "short_name": "Twins Game",
+  "description": "Um jogo 3D em que cais por uma toca, foges às armadilhas e descobres labirintos.",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1d1330",
+  "theme_color": "#1d1330",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

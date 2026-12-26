@@ -8,6 +8,11 @@
   <title>Twins Game</title>
   <meta name="claude:search"
     content="Twins Game é um jogo 3D para crianças em que uma personagem cai por uma toca sem fim e roda à volta do túnel para fugir a placas, serras, lança-chamas, lasers e gelo, apanhando moedas. Tem cinco temas com toca e personagens próprias: Espaço (astronautas, extraterrestres, robô, foguetão, disco voador), Dinossauros (T-rex, tricerátopo, estegossauro, braquiossauro, pterodáctilo, ovo), Floresta (raposas, abelhas, corujas, morcegos, borboletas), Pastelaria (cupcake, donut, macaron, pastel de nata, gelado, croissant, bolos) e Fundo do mar (peixe-palhaço, caranguejo, estrela-do-mar, tartaruga, polvo, medusa, golfinho), que se desbloqueiam numa máquina de prémios com várias raridades, e os repetidos dão estrelas para melhorar habilidades. O túnel muda de terra para cristal, gelo, lava e raízes. Tem modo de 2 jogadores no mesmo ecrã (teclas A/D e setas) e modo multijogador online: amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca, vendo-se uns aos outros. Género jogo de queda em túnel infinito, endless faller.">
+  <meta name="theme-color" content="#1d1330">
+  <meta name="apple-mobile-web-app-title" content="Twins Game">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
@@ -370,7 +375,6 @@
       margin-left: 3px
     }
 
-    .hmz #hh,
     .hmz .pill:has(#hv) {
       display: none
     }
@@ -1732,7 +1736,21 @@
               <div class="gbar"><i id="tbar"></i></div><b id="tcount">0/3</b>
             </div>
             <button class="link" id="tohelp">Como jogar</button>
+            <button class="link" id="install" hidden>Instalar o jogo</button>
           </div>
+        </div>
+      </div>
+
+      <div class="ov" id="instios" hidden>
+        <div class="card">
+          <h2>Instalar o jogo</h2>
+          <p>No iPhone ou iPad:</p>
+          <ul>
+            <li>Toca no botão <b>Partilhar</b> do navegador (o quadrado com uma seta para cima).</li>
+            <li>Escolhe <b>Adicionar ao ecrã principal</b>.</li>
+            <li>Toca em <b>Adicionar</b>. O jogo fica ao lado das outras aplicações!</li>
+          </ul>
+          <button class="big alt" id="instback">Percebi!</button>
         </div>
       </div>
 
@@ -1763,8 +1781,9 @@
             robôs…) e <b>Dinossauros</b> (T-rex, tricerátopo, pterodáctilo…). A toca muda conforme o amigo que
             escolheres! Os repetidos dão estrelas para as Habilidades. Cumpre as Metas para ganhar prémios.</p>
           <p><b>Níveis:</b> são 50, uma queda e um labirinto à vez. Passa um para abrir o seguinte e tenta ganhar as 3
-            estrelas de cada! No labirinto andas com as setas (ou W, A, S e D), ou arrastas o dedo para onde queres ir. A
-            seta dourada aponta para a saída.</p>
+            estrelas de cada! No labirinto andas com as setas (ou W, A, S e D), ou arrastas o dedo para onde queres ir. Na
+            Floresta, uma seta dourada aponta para a saída; depois, é contigo! Tens 3 corações: espera que as
+            serras se escondam no chão antes de passar. O gelo escorrega e os cristais congelam-te.</p>
           <p><b>2 jogadores:</b> no mesmo computador, o Jogador 1 roda com A e D e anda com W e S; o Jogador 2 roda com
             ← → e anda com ↑ ↓. Podem empurrar-se! Num tablet, cada um arrasta o dedo no seu lado do ecrã.</p>
           <p><b>Online:</b> tu e os teus amigos abrem o jogo, entram na mesma sala com o mesmo código e fazem uma
@@ -1918,6 +1937,23 @@
     </div>
   </main>
 
+  <script>
+    // instalar como aplicação: só num site a sério (não em file:// nem dentro do Claude)
+    (() => {
+      const b = document.getElementById('install'); let ev = null;
+      const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; b.hidden = false });
+      addEventListener('appinstalled', () => { ev = null; b.hidden = true });
+      if (window.claude || top !== self || !isSecureContext || !/^http/.test(location.protocol)) return;
+      const ios = navigator.standalone === false; // só existe no iPhone e no iPad, onde se instala à mão
+      if (ios && !installed) b.hidden = false;
+      b.onclick = async () => {
+        if (ev) { const e = ev; ev = null; b.hidden = true; e.prompt(); await e.userChoice.catch(() => { }) }
+        else if (ios) { document.getElementById('menu').hidden = true; document.getElementById('instios').hidden = false }
+      };
+      if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+    })();
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     {
@@ -2914,6 +2950,7 @@
 
         /* ================= labirinto ================= */
         const CELL = 2.8, WALLW = .4, mcam = new T3.PerspectiveCamera(45, 1, .1, 200);
+        const SAWT = 3.4; // segundos entre subidas de cada serra
         function buildMaze(l) { // sempre igual para o mesmo nível
           const n = l.maze, rg = mulberry(l.seed), ri = k => Math.floor(rg() * k), at = (x, y) => y * n + x;
           const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], open = Array.from({ length: n * n }, () => [0, 0, 0, 0]);
@@ -2921,11 +2958,11 @@
           const inside = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
           const seen = new Set([at(0, n - 1)]), st = [[0, n - 1]];
           while (st.length) {
-            const [x, y] = st[st.length - 1], ds = [0, 1, 2, 3].filter(d => inside(x + DX[d], y + DY[d]) && !seen.has(at(x + DX[d], y + DY[d])));
-            if (!ds.length) { st.pop(); continue }
+            const si = rg() < .3 ? ri(st.length) : st.length - 1, [x, y] = st[si], ds = // às vezes ramifica noutro sítio: mais becos sem saída
+              [0, 1, 2, 3].filter(d => inside(x + DX[d], y + DY[d]) && !seen.has(at(x + DX[d], y + DY[d])));
+            if (!ds.length) { st.splice(si, 1); continue }
             const d = ds[ri(ds.length)]; cut(x, y, d); st.push([x + DX[d], y + DY[d]]); seen.add(at(x + DX[d], y + DY[d]))
           }
-          for (let k = 0; k < n >> 1; k++) { const x = ri(n), y = ri(n), d = ri(4); if (inside(x + DX[d], y + DY[d])) cut(x, y, d) } // alguns atalhos
           const dist = Array(n * n).fill(-1), q = [[0, n - 1]]; dist[at(0, n - 1)] = 0; let far = q[0];
           for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; if (dist[at(x, y)] > dist[at(...far)]) far = q[i]; for (let d = 0; d < 4; d++) if (open[at(x, y)][d]) { const a = x + DX[d], b = y + DY[d]; if (dist[at(a, b)] < 0) { dist[at(a, b)] = dist[at(x, y)] + 1; q.push([a, b]) } } }
           const px = v => (v - (n - 1) / 2) * CELL, sc = new T3.Scene(), z = ZONES[l.zone], own = [];
@@ -2945,28 +2982,70 @@
           own.push(tx, fm, wm, tm, fg, im);
           // moedas em casas ao acaso, muitas fora do caminho mais curto
           const cells = []; for (let i = 0; i < n * n; i++) if (dist[i] > 0 && i !== at(...far)) cells.push(i);
-          const coins = []; for (let k = Math.round(n * n * .32); k > 0; k--) { const c = cells.splice(ri(cells.length), 1)[0], g = ITEM.a(); g.position.set(px(c % n), .8, px(Math.floor(c / n))); g.scale.setScalar(1.5); sc.add(g); coins.push(g) }
+          const coins = []; for (let k = Math.round(n * n * .18); k > 0; k--) { const c = cells.splice(ri(cells.length), 1)[0], g = ITEM.a(); g.position.set(px(c % n), .8, px(Math.floor(c / n))); g.scale.setScalar(1.5); sc.add(g); coins.push(g) }
           const exit = new T3.Group(); exit.position.set(px(far[0]), 0, px(far[1])); sc.add(exit);
           const rgm = new T3.TorusGeometry(.95, .15, 10, 36), ring = new T3.Mesh(rgm, bmat('#ffd23f')); own.push(rgm); ring.position.y = 1.15; exit.add(ring); const gl = glow('#ffd84a', 4, .8); gl.position.y = 1.1; exit.add(gl);
           const me = new T3.Group(), body = buildChar(CH()); body.scale.setScalar(.8); me.add(body); sc.add(me);
           const sh = new T3.Mesh(blob.geometry, blob.material); sh.rotation.x = -PI / 2; sh.position.y = .03; sh.scale.setScalar(.7); me.add(sh);
-          const arrow = new T3.Group(); mk(G.cone, bmat('#ffd23f'), 0, .12, -1.25, .24, .5, .1, arrow).rotation.x = -PI / 2; me.add(arrow);
+          const arrow = new T3.Group(); mk(G.cone, bmat('#ffd23f'), 0, .12, -1.25, .24, .5, .1, arrow).rotation.x = -PI / 2; if (l.hint) me.add(arrow); // só o primeiro tema tem seta
           const steps = dist[at(...far)], x = px(0), y = px(n - 1);
-          return { sc, own, walls, coins, exit, ring, me, body, arrow, x, y, cx: x, cy: y, jx: 0, jy: 0, time: 0, need: Math.ceil(coins.length * .6), limit: Math.ceil((steps * CELL / 6 * 2.5 + 8) / 5) * 5, n, open, dist, far };
+          // perigos: metade fica no caminho até à saída, o resto espalhado; nunca ao pé da entrada, da saída ou uns dos outros
+          const way = new Set(); for (let c = at(...far); dist[c] > 0;) { way.add(c); const o = open[c], X = c % n, Y = Math.floor(c / n), d = [0, 1, 2, 3].find(d => o[d] && dist[at(X + DX[d], Y + DY[d])] === dist[c] - 1); c = at(X + DX[d], Y + DY[d]) }
+          const used = [at(0, n - 1), at(...far)], saws = [], ices = [], many = 3 + (l.i >> 2), slot = mat('#1a1420');
+          const near = c => used.some(u => Math.abs(u % n - c % n) + Math.abs(Math.floor(u / n) - Math.floor(c / n)) < 2);
+          const place = (ok, put) => {
+            let k = many; const L = cells.filter(ok).map(c => [rg(), c]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+            for (const [on, lim] of [[true, many >> 1], [false, 0]]) for (const c of L) if (k > lim && way.has(c) === on && !near(c)) { used.push(c); put(c, px(c % n), px(Math.floor(c / n))); k-- }
+          };
+          const straight = c => { const o = open[c]; return o[0] && o[2] && !o[1] && !o[3] ? 'x' : o[1] && o[3] && !o[0] && !o[2] ? 'y' : '' };
+          place(c => straight(c), (c, sx, sy) => { // sobe do chão, varre o corredor e volta a esconder-se
+            const g = new T3.Group(), ax = straight(c) === 'x' ? 'y' : 'x'; g.position.set(sx, 0, sy); sc.add(g);
+            const rail = mk(G.box, slot, 0, .02, 0, ax === 'x' ? CELL - WALLW : 1.3, .02, ax === 'x' ? 1.3 : CELL - WALLW, g); rail.receiveShadow = false;
+            const b = new T3.Group(); g.add(b); mk(G.cyl, METAL, 0, 0, 0, .5, .1, .5, b); mk(G.cyl, mat('#e53950', { emissive: '#500010' }), 0, .07, 0, .2, .08, .2, b);
+            for (let i = 0; i < 10; i++) { const a = i * TAU / 10, h = new T3.Group(); h.rotation.y = a; b.add(h); mk(G.cone, METAL, .54, 0, 0, .12, .26, .05, h).rotation.z = -PI / 2 }
+            saws.push({ g, b, ax, x: sx, y: sy, ph: rg() * SAWT, up: 0, off: 0 })
+          });
+          place(() => true, (c, sx, sy) => { // chão escorregadio com cristais de um dos lados
+            const g = new T3.Group(); g.position.set(sx, 0, sy); sc.add(g);
+            mk(G.box, mat('#4aa8dc', { transparent: true, opacity: .75, emissive: '#0c3a58' }), 0, .03, 0, CELL - WALLW, .02, CELL - WALLW, g);
+            const wall = [0, 1, 2, 3].filter(d => !open[c][d]), d = wall.length ? wall[ri(wall.length)] : ri(4), kx = DX[d] * .72, ky = DY[d] * .72, im = mat('#e8faff', { emissive: '#3a6a88' });
+            for (let i = 0; i < 5; i++) mk(G.oct, im, kx + (rg() - .5) * .5, .35, ky + (rg() - .5) * .5, .2, .55 + rg() * .4, .2, g).rotation.z = (rg() - .5) * .6;
+            const gl = glow('#9fe4ff', 1.5, .25); gl.position.set(kx, .5, ky); g.add(gl); ices.push({ x: sx, y: sy, kx: sx + kx, ky: sy + ky, cd: 0 })
+          });
+          const extra = saws.filter(o => way.has(at(Math.round(o.x / CELL + (n - 1) / 2), Math.round(o.y / CELL + (n - 1) / 2)))).length * 2 + ices.length;
+          const bub = mk(G.sph, bmat('#4fb3ff', { transparent: true, opacity: .25, depthWrite: false }), 0, .6, 0, .95, .95, .95, me);
+          return { sc, own, walls, coins, exit, ring, me, body, arrow, x, y, cx: x, cy: y, jx: 0, jy: 0, time: 0, need: Math.ceil(coins.length * .6), limit: Math.ceil((steps * CELL / 6 * 1.9 + 8 + extra) / 5) * 5, n, open, dist, far, saws, ices, bub, vx: 0, vy: 0 };
         }
         function mazeUpdate(dt) {
           const z = S.mz; z.time += dt;
           let dx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), dy = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
           if (!dx && !dy) { dx = z.jx; dy = z.jy }
-          const l = Math.hypot(dx, dy); z.go = l > 0;
-          if (l) {
-            const v = 6 * (hasPow('quick') ? 1.3 : 1) * dt; z.x += dx / l * v; z.y += dy / l * v;
-            z.body.rotation.y += wrap(Math.atan2(-dx, -dy) - z.body.rotation.y) * Math.min(1, dt * 14);
+          const l = Math.hypot(dx, dy), cold = CH().pow === 'ice'; z.go = l > 0;
+          frozen = Math.max(0, frozen - dt); S.inv = Math.max(0, S.inv - dt); S.shake = Math.max(0, S.shake - dt);
+          const slip = !cold && z.ices.some(o => Math.max(Math.abs(o.x - z.x), Math.abs(o.y - z.y)) < (CELL - WALLW) / 2);
+          const v = l ? 6 * (hasPow('quick') ? 1.3 : 1) * (frozen > 0 ? .5 : 1) / l : 0, grip = slip ? Math.min(1, dt * 2.2) : 1; // no gelo demora a travar e a virar
+          z.vx += (dx * v - z.vx) * grip; z.vy += (dy * v - z.vy) * grip;
+          if (l || slip) {
+            const x0 = z.x, y0 = z.y; z.x += z.vx * dt; z.y += z.vy * dt;
+            if (l) z.body.rotation.y += wrap(Math.atan2(-dx, -dy) - z.body.rotation.y) * Math.min(1, dt * 14);
             const rad = .62; // empurra para fora das paredes; nos cantos escorrega
             for (const [wx, wy, a, b] of z.walls) {
               const ox = z.x - Math.max(wx - a, Math.min(wx + a, z.x)), oy = z.y - Math.max(wy - b, Math.min(wy + b, z.y)), d = Math.hypot(ox, oy);
               if (d < rad && d > 0) { z.x += ox / d * (rad - d); z.y += oy / d * (rad - d) }
             }
+            if (slip && dt > 0) { z.vx = (z.x - x0) / dt; z.vy = (z.y - y0) / dt } // bater na parede trava
+          }
+          for (const o of z.ices) {
+            o.cd -= dt; if (cold || o.cd > 0 || Math.hypot(o.kx - z.x, o.ky - z.y) > .85) continue;
+            o.cd = 5; frozen = 2.6; SFX.ice();
+          }
+          for (const o of z.saws) {
+            const p = (z.time + o.ph) % SAWT, on = p < SAWT * .6; // 60% do tempo em cima, 40% escondida
+            o.up += ((on ? 1 : 0) - o.up) * Math.min(1, dt * 12); o.off = Math.sin(p / (SAWT * .6) * TAU) * .55 * (on ? 1 : 0);
+            if (o.up < .6 || S.inv > 0 || Math.hypot(o.x + (o.ax === 'x' ? o.off : 0) - z.x, o.y + (o.ax === 'y' ? o.off : 0) - z.y) > 1) continue;
+            if (S.shield) { S.shield = false; S.inv = 1; SFX.pop(); continue }
+            S.hearts--; S.hitOnce = true; S.inv = 1.8; S.shake = .4; flashT = .4; SFX.hit();
+            if (S.hearts <= 0) { gameOver(); return }
           }
           z.coins = z.coins.filter(c => {
             if (Math.hypot(c.position.x - z.x, c.position.z - z.y) > (hasPow('reach') ? 1.5 : 1)) return true;
@@ -2980,10 +3059,13 @@
           const lx = Math.max(0, half - vh * asp), ly = Math.max(0, half - vh * .9), tx = Math.max(-lx, Math.min(lx, z.x)), ty = Math.max(-ly - (ly ? 3 : 0), Math.min(ly, z.y));
           z.cx += (tx - z.cx) * k; z.cy += (ty - z.cy) * k;
           z.me.position.set(z.x, 0, z.y); animChar(z.body, z.go && mode === 'play' ? t * 1.6 : t * .5);
+          z.me.visible = !(S.inv > 0 && Math.floor(t * 14) % 2); z.bub.visible = S.shield;
+          for (const o of z.saws) { o.b.position.set(o.ax === 'x' ? o.off : 0, -.35 + .8 * o.up, o.ax === 'y' ? o.off : 0); o.b.rotation.y = t * 14 }
+          const sh = S.shake > 0 ? (rnd() - .5) * .3 : 0;
           z.arrow.rotation.y = Math.atan2(z.x - z.exit.position.x, z.y - z.exit.position.z);
           z.ring.rotation.y = t * 1.5; for (const c of z.coins) c.userData.spin.rotation.y = t * 3;
           mcam.aspect = asp; mcam.updateProjectionMatrix();
-          mcam.position.set(z.cx, d * .9, z.cy + d * .44); mcam.lookAt(z.cx, 0, z.cy);
+          mcam.position.set(z.cx + sh, d * .9, z.cy + d * .44 + sh); mcam.lookAt(z.cx, 0, z.cy);
           renderer.render(z.sc, mcam);
         }
 
@@ -3030,7 +3112,7 @@
 
         /* ================= ecrãs ================= */
         let ready = false;
-        const OVS = ['menu', 'paused', 'over', 'shop', 'gacha', 'skills', 'goals', 'help', 'multi', 'duo', 'levels'];
+        const OVS = ['menu', 'paused', 'over', 'shop', 'gacha', 'skills', 'goals', 'help', 'multi', 'duo', 'levels', 'instios'];
         const overlayIs = id => !$(id).hidden;
         function show(id) {
           for (const o of OVS) $(o).hidden = o !== id;
@@ -3075,7 +3157,7 @@
           charId = (L.find(c => c.id === lastBy[t]) || L[0]).id; SFX.acorn(); save(); hot(); setFox(); menuChar();
         });
         $('cprev').onclick = () => cycleChar(-1); $('cnext').onclick = () => cycleChar(1);
-        $('tohelp').onclick = () => show('help'); $('helpback').onclick = () => show('menu');
+        $('tohelp').onclick = () => show('help'); $('helpback').onclick = $('instback').onclick = () => show('menu');
         $('full').onclick = () => {
           try {
             if (document.fullscreenElement) document.exitFullscreen?.();
@@ -3087,7 +3169,7 @@
         /* ---- níveis: 5 por tema, sempre com a mesma toca ---- */
         const LEVELS = Array.from({ length: 50 }, (_, i) => { // uma queda, um labirinto, uma queda…
           const f = i >> 1, theme = THEMES[Math.floor(i / 10)].id, seed = 7001 + f * 977;
-          if (i % 2) return { i, theme, seed: seed + 13, maze: 5 + Math.floor(f / 3), zone: f % 5 };
+          if (i % 2) return { i, theme, seed: seed + 13, maze: 8 + (f >> 1), zone: f % 5, hint: f < 5 };
           const len = 500 + f * 50; return { i, len, base: f * 20, seed, coins: Math.round(len * 0.05), theme }
         });
         const MZICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h18v18H8V8h8v8h-4" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
@@ -3101,9 +3183,9 @@
         }
         function startLevel(i) {
           const l = LEVELS[i]; ensureGoals(); setTheme(l.theme); reset(l.seed, null, null, l);
-          if (l.maze) S.mz = buildMaze(l);
+          if (l.maze) { S.mz = buildMaze(l); S.hearts = hasPow('heart2') ? 4 : 3 }
           mode = 'play'; hudKey = ''; show(null); SFX.power(); last = performance.now(); toast('Nível ' + (i + 1));
-          if (l.maze) gToast('Labirinto! Encontra a saída · apanha ' + S.mz.need + ' moedas');
+          if (l.maze) gToast('Labirinto! Cuidado com as serras · apanha ' + S.mz.need + ' moedas');
           else { gToast('Chega aos ' + l.len + ' m · apanha ' + l.coins + ' moedas'); bump('runs', 1) }
         }
         $('lvlist').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) startLevel(+b.dataset.i) });
@@ -3117,7 +3199,7 @@
           lvs[l.i] = old | got; stars += ns; bank += nb;
           $('lvres').innerHTML = [[1, z ? 'Encontrar a saída' : 'Chegar ao fim (' + l.len + ' m)'], [2, z ? 'Sair em ' + z.limit + ' segundos' : 'Não perder corações'], [4, 'Apanhar ' + need + ' moedas (' + S.acorns + ')']].map(([b, s]) => '<li class="' + (got & b ? '' : 'no') + '">' + (got & b ? '★ ' : '☆ ') + s + '</li>').join('');
           $('overh').textContent = win ? 'Nível ' + n + ' completo!' : 'Nível ' + n + ': quase!';
-          $('msg').textContent = !win ? 'Faltavam ' + Math.max(1, Math.ceil(l.len - S.dist)) + ' m. Tenta outra vez!' : l.i === LEVELS.length - 1 ? 'Chegaste ao último nível. Parabéns!' : got === 7 ? 'Perfeito! Três estrelas!' : 'Muito bem! O nível seguinte está aberto.';
+          $('msg').textContent = !win && z ? 'As serras apanharam-te! Espera que se escondam e passa depressa.' : !win ? 'Faltavam ' + Math.max(1, Math.ceil(l.len - S.dist)) + ' m. Tenta outra vez!' : l.i === LEVELS.length - 1 ? 'Chegaste ao último nível. Parabéns!' : got === 7 ? 'Perfeito! Três estrelas!' : 'Muito bem! O nível seguinte está aberto.';
           $('again').textContent = win && l.i < LEVELS.length - 1 ? 'Nível seguinte' : 'Repetir nível';
           return { ns, nb };
         }

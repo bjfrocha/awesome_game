@@ -10,12 +10,21 @@ Um jogo 3D que corre no navegador. Escolhes uma personagem e cais por uma toca s
 - Começas com um só coração. Apanha corações pelo caminho para ganhar mais.
 - Foge às placas, serras, lança-chamas e lasers. O gelo congela-te!
 
+## Instalar
+
+O jogo pode ser instalado como uma aplicação, a partir do navegador:
+
+- **Android e computador (Chrome ou Edge):** botão "Instalar o jogo" no menu, ou o ícone de instalar na barra de endereço.
+- **iPhone e iPad:** botão Partilhar e depois "Adicionar ao ecrã principal".
+
+Depois de instalado, joga-se sem Internet, menos o modo Online. Para se poder instalar, o jogo tem de estar num endereço `https://` (por exemplo, no GitHub Pages); aberto diretamente do disco, joga-se mas não se instala.
+
 ## Modos de jogo
 
 - **Toca sem fim** (botão "Cair na toca"): cais até perderes todos os corações e tentas bater o teu recorde. Quanto mais fundo, mais depressa e com mais armadilhas.
 - **Níveis:** 50 níveis, 10 em cada tema, com uma queda e um labirinto à vez. Chega à argola dourada para abrir o nível seguinte. Cada nível é sempre igual e tem 3 estrelas para ganhar. Não contam para o recorde nem têm presentes secretos.
   - **Quedas:** dos 500 aos 1700 metros. As estrelas são chegar ao fim, não perder corações e apanhar as moedas pedidas.
-  - **Labirintos:** vistos de cima e cada vez maiores. Andas com as setas (ou W, A, S e D) ou arrastas o dedo para onde queres ir, e uma seta dourada aponta para a saída. As estrelas são encontrar a saída, sair a tempo e apanhar as moedas pedidas. Aqui não se perdem corações.
+  - **Labirintos:** vistos de cima, cheios de becos sem saída e cada vez maiores, das 8×8 às 20×20 casas. Andas com as setas (ou W, A, S e D) ou arrastas o dedo para onde queres ir. Na Floresta, uma seta dourada aponta para a saída; nos outros temas, não há ajuda. As estrelas são encontrar a saída, sair a tempo e apanhar as moedas pedidas. Começas com 3 corações: as **serras** sobem do chão, varrem o corredor e tiram um coração; o **gelo** escorrega e os cristais congelam-te, e andas mais devagar.
 - **2 jogadores no mesmo ecrã:** cada um escreve o seu nome; o primeiro roda com A e D e anda com W e S, o segundo roda com ← → e anda com ↑ ↓. As personagens empurram-se uma à outra!
 - **Online:** os amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca. Durante a corrida veem-se todos os jogadores, cada um com a sua cor, uma lista com a distância de cada um e um mapa que mostra quem vai à frente e quem ficou para trás. É preciso Internet. Quem sai a meio, ou perde a ligação, pode voltar a entrar com o mesmo código.
 
@@ -46,4 +55,4 @@ Quando o jogo está aberto no Claude, as salas usam o serviço do próprio Claud
 - [Supabase Realtime](https://supabase.com/realtime) para as salas online
 - Tipo de letra [Fredoka](https://fonts.google.com/specimen/Fredoka)
 
-É um só ficheiro, `index.html`, sem instalação nem compilação.
+O jogo está todo em `index.html`, sem compilação. O `manifest.webmanifest`, o `sw.js` e a pasta `icons` servem só para o instalar e para jogar sem Internet.
