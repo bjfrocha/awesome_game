@@ -624,6 +624,74 @@
       opacity: .55
     }
 
+    /* mapa da corrida online: em cima quem vai atrás, em baixo quem vai mais fundo */
+    #mm {
+      position: absolute;
+      top: calc(max(10px, env(safe-area-inset-top)) + 56px);
+      right: max(10px, env(safe-area-inset-right));
+      width: 84px;
+      height: min(250px, calc(100% - 270px));
+      min-height: 110px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgb(18 11 34/.45), rgb(18 11 34/.85));
+      border: 2px solid rgb(255 255 255/.25);
+      pointer-events: none
+    }
+
+    #mm[hidden] {
+      display: none
+    }
+
+    #mm::after {
+      content: '▼';
+      position: absolute;
+      bottom: 1px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1;
+      color: rgb(255 255 255/.6)
+    }
+
+    #mmt {
+      position: absolute;
+      inset: 20px 18px 30px
+    }
+
+    .mp {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      margin: -15px;
+      border-radius: 50%;
+      border: 3px solid;
+      background: #d9ccf5;
+      overflow: hidden;
+      transition: top .4s linear
+    }
+
+    .mp img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.35);
+      display: block
+    }
+
+    .mp.me {
+      z-index: 2;
+      width: 36px;
+      height: 36px;
+      margin: -18px;
+      box-shadow: 0 0 0 2px #fff
+    }
+
+    .mp.out {
+      filter: grayscale(1);
+      opacity: .5
+    }
+
     .ttabs {
       display: flex;
       gap: 6px;
@@ -1562,6 +1630,7 @@
       <div id="giftpop" hidden><img id="gpimg" alt="">
         <div><small>Presente secreto!</small><b id="gpname"></b><span id="gprar"></span><span id="gptxt"></span></div>
       </div>
+      <div id="mm" role="img" aria-label="Mapa da corrida" hidden><div id="mmt"></div></div>
       <div id="hud" hidden>
         <div class="pill"><span><b id="hs">0</b> m</span></div>
         <div class="pill"><span id="hh"></span><span class="ac">moedas <b id="ha">0</b></span></div>
@@ -1682,7 +1751,7 @@
           <p><b>2 jogadores:</b> no mesmo computador, o Jogador 1 roda com A e D e anda com W e S; o Jogador 2 roda com
             ← → e anda com ↑ ↓. Podem empurrar-se! Num tablet, cada um arrasta o dedo no seu lado do ecrã.</p>
           <p><b>Online:</b> tu e os teus amigos abrem o jogo, entram na mesma sala com o mesmo código e fazem uma
-            corrida pela mesma toca. Ganha quem cair mais fundo!</p>
+            corrida pela mesma toca. O mapa à direita mostra onde vai cada um. Ganha quem cair mais fundo!</p>
           <button class="big alt" id="helpback">Percebi!</button>
         </div>
       </div>
@@ -2868,6 +2937,7 @@
           for (const o of OVS) $(o).hidden = o !== id;
           $('hud').hidden = !(mode === 'play' || mode === 'pause'); $('sp').hidden = mode !== 'play';
           if (!S?.race) $('hr').hidden = $('hl').hidden = true;
+          if (!S?.race || !(mode === 'play' || mode === 'pause')) $('mm').hidden = true;
           if (id === 'multi') renderMulti();
           if (id === 'levels') renderLevels();
           if (id === 'menu') $('lvtag').textContent = lvs.filter(x => x & 1).length + ' de ' + LEVELS.length;
@@ -3474,6 +3544,20 @@
             li.append(b, st); ul.append(li);
           });
         }
+        function renderMap(L) { // a escala segue quem ainda está a cair; quem caiu fica a cinzento
+          const box = $('mmt'), ids = peerIds(), al = L.filter(x => x.a).map(x => x.d), hi = Math.max(...al), lo = Math.min(...al), span = Math.max(80, hi - lo), top = (hi + lo - span) / 2;
+          $('mm').hidden = L.length < 2;
+          const lane = L.map(x => String(x.id)).sort(), old = new Map([...box.children].map(e => [e.dataset.id, e]));
+          for (const x of L) {
+            const id = String(x.id); let e = old.get(id); old.delete(id);
+            if (!e) { e = document.createElement('div'); e.dataset.id = id; const im = document.createElement('img'); im.alt = ''; e.append(im); box.append(e) }
+            if (e.dataset.c !== x.c.id) { e.dataset.c = x.c.id; e.firstChild.src = portrait(x.c) }
+            e.className = 'mp' + (x.me ? ' me' : '') + (x.a ? '' : ' out'); e.style.borderColor = peerCol(ids, x.id);
+            e.style.left = lane.indexOf(id) / Math.max(1, lane.length - 1) * 100 + '%'; // cada um na sua faixa, para não se taparem
+            e.style.top = Math.max(0, Math.min(1, (x.d - top) / span)) * 100 + '%';
+          }
+          for (const e of old.values()) e.remove();
+        }
         function renderRank() {
           const L = standings(), ol = $('mrank'); ol.textContent = '';
           L.forEach((x, i) => {
@@ -3499,7 +3583,7 @@
           W.add(g); return { g, m, lm, lb, col, cid: ch.id, n, d: num(p.presence?.d, 0, 1e6), th: num(p.presence?.th, -4, 4), ph: Math.random() * 5 };
         }
         function dropGhost(gh) { W.remove(gh.g); gh.lm.map.dispose(); gh.lm.dispose() }
-        function clearGhosts() { for (const gh of MP.ghosts.values()) dropGhost(gh); MP.ghosts.clear() }
+        function clearGhosts() { for (const gh of MP.ghosts.values()) dropGhost(gh); MP.ghosts.clear(); $('mm').hidden = true }
         function ghosts(dt) {
           const want = new Set(), ids = peerIds();
           if (MP.nr && S?.race && mode !== 'menu') for (const p of peersNow()) {
@@ -3540,7 +3624,7 @@
           MP.rt -= dt;
           if (MP.rt <= 0) {
             MP.rt = 0.4;
-            if (mode === 'play' || mode === 'pause') { const L = standings(), i = L.findIndex(x => x.me); $('hr').hidden = L.length < 2; $('hr').textContent = (i + 1) + '.º de ' + L.length; renderLive(L) }
+            if (mode === 'play' || mode === 'pause') { const L = standings(), i = L.findIndex(x => x.me); $('hr').hidden = L.length < 2; $('hr').textContent = (i + 1) + '.º de ' + L.length; renderLive(L); renderMap(L) }
             if (mode === 'over') renderRank()
           }
         }

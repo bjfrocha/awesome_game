@@ -15,7 +15,7 @@ Um jogo 3D que corre no navegador. Escolhes uma personagem e cais por uma toca s
 - **Toca sem fim** (botão "Cair na toca"): cais até perderes todos os corações e tentas bater o teu recorde. Quanto mais fundo, mais depressa e com mais armadilhas.
 - **Níveis:** 25 níveis, 5 em cada tema, dos 500 aos 1700 metros. Chega à argola dourada para abrir o nível seguinte. Cada nível tem sempre a mesma toca e 3 estrelas para ganhar: chegar ao fim, não perder corações e apanhar as moedas pedidas. Não contam para o recorde nem têm presentes secretos.
 - **2 jogadores no mesmo ecrã:** cada um escreve o seu nome; o primeiro roda com A e D e anda com W e S, o segundo roda com ← → e anda com ↑ ↓. As personagens empurram-se uma à outra!
-- **Online:** os amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca. Durante a corrida veem-se todos os jogadores, cada um com a sua cor, e uma lista com a distância de cada um. É preciso Internet. Quem sai a meio, ou perde a ligação, pode voltar a entrar com o mesmo código.
+- **Online:** os amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca. Durante a corrida veem-se todos os jogadores, cada um com a sua cor, uma lista com a distância de cada um e um mapa que mostra quem vai à frente e quem ficou para trás. É preciso Internet. Quem sai a meio, ou perde a ligação, pode voltar a entrar com o mesmo código.
 
 ## O que há no jogo
 
