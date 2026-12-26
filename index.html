@@ -14,7 +14,8 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet"
+    media="print" onload="this.media='all'">
   <style>
     :root {
       color-scheme: dark;
@@ -106,6 +107,189 @@
       justify-items: start;
       gap: 6px;
       pointer-events: none
+    }
+
+    /* ecrã de carregamento: só transform e opacity, para não parar enquanto o jogo se prepara */
+    #load {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 14px;
+      padding: 20px;
+      overflow: hidden;
+      text-align: center;
+      color: var(--ink);
+      font: 600 18px Fredoka, sans-serif;
+      background: radial-gradient(circle at 50% 42%, #5a3aa0, #2a1a50 45%, #120b22 85%);
+      transition: opacity .45s
+    }
+
+    #load.done {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    #load h1 {
+      margin: 0;
+      font-size: clamp(40px, 11vw, 68px);
+      line-height: 1;
+      text-shadow: 0 4px 0 #b84e08
+    }
+
+    #load h1 span {
+      color: #ffb13b
+    }
+
+    .ldhole {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      display: grid;
+      place-items: center
+    }
+
+    .ldhole i {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 5px solid #ffd23f;
+      opacity: .35
+    }
+
+    .ldhole i:nth-child(2) {
+      transform: scale(.7)
+    }
+
+    .ldhole i:nth-child(3) {
+      transform: scale(.4)
+    }
+
+    .ldhole svg {
+      position: relative;
+      width: 116px;
+      height: 116px
+    }
+
+    .ldbar {
+      width: min(240px, 70vw);
+      height: 12px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: rgb(255 255 255/.16)
+    }
+
+    .ldbar i {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #ff7b22, #ffd23f)
+    }
+
+    #ldtip {
+      margin: 0;
+      min-height: 3em;
+      max-width: 320px;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.4;
+      color: #d9ccff
+    }
+
+    #load.fail .ldbar {
+      display: none
+    }
+
+    @media(max-height:560px) {
+      #load {
+        gap: 8px;
+        padding: 10px
+      }
+
+      #load h1 {
+        font-size: 36px
+      }
+
+      .ldhole {
+        width: 120px;
+        height: 120px
+      }
+
+      .ldhole svg {
+        width: 78px;
+        height: 78px
+      }
+
+      #ldtip {
+        max-width: 560px;
+        min-height: 1.5em
+      }
+    }
+
+    @media(prefers-reduced-motion:no-preference) {
+      .ldhole i {
+        animation: ldring 2.4s linear infinite
+      }
+
+      .ldhole i:nth-child(2) {
+        animation-delay: -.8s
+      }
+
+      .ldhole i:nth-child(3) {
+        animation-delay: -1.6s
+      }
+
+      .ldhole svg {
+        animation: ldfox 1.6s ease-in-out infinite
+      }
+
+      .ldbar i {
+        animation: ldbar 1.3s ease-in-out infinite alternate
+      }
+
+      #load.fail * {
+        animation: none
+      }
+    }
+
+    @keyframes ldring {
+      from {
+        transform: scale(.25);
+        opacity: 0
+      }
+
+      40% {
+        opacity: .7
+      }
+
+      to {
+        transform: scale(1.7);
+        opacity: 0
+      }
+    }
+
+    @keyframes ldfox {
+      from,
+      to {
+        transform: translateY(-6px) rotate(-7deg)
+      }
+
+      50% {
+        transform: translateY(6px) rotate(7deg)
+      }
+    }
+
+    @keyframes ldbar {
+      from {
+        transform: translateX(-20%)
+      }
+
+      to {
+        transform: translateX(170%)
+      }
     }
 
     /* menu principal */
@@ -1632,6 +1816,41 @@
 </head>
 
 <body>
+  <div id="load">
+    <h1>Twins <span>Game</span></h1>
+    <div class="ldhole" aria-hidden="true"><i></i><i></i><i></i>
+      <svg viewBox="0 0 100 100">
+        <path d="M14 8l27 20H59L86 8l4 44c0 20-24 40-40 42C34 92 10 72 10 52z" fill="#ff7b22" stroke="#ff7b22"
+          stroke-width="4" stroke-linejoin="round" />
+        <path d="M20 19l13 11-12 10zM80 19L67 30l12 10z" fill="#5a2a0c" />
+        <path d="M10 54c14-2 28 6 40 24 12-18 26-26 40-24-2 20-25 38-40 40C35 92 12 74 10 54z" fill="#fff6e8" />
+        <circle cx="33" cy="51" r="5.5" fill="#2b1a10" />
+        <circle cx="67" cy="51" r="5.5" fill="#2b1a10" />
+        <circle cx="35" cy="49" r="1.8" fill="#fff" />
+        <circle cx="69" cy="49" r="1.8" fill="#fff" />
+        <ellipse cx="50" cy="86" rx="7" ry="5.5" fill="#2b1a10" />
+      </svg>
+    </div>
+    <div id="ldmsg" role="status">A cavar a toca…</div>
+    <div class="ldbar" aria-hidden="true"><i></i></div>
+    <p id="ldtip"></p>
+    <button class="big" id="ldretry" hidden>Tentar outra vez</button>
+  </div>
+  <script>
+    // ecrã de carregamento: done() quando o jogo está pronto, fail(texto) se não arrancar
+    window.loader = (() => {
+      const $ = id => document.getElementById(id), box = $('load');
+      const tips = ['No labirinto, espera que as serras se escondam antes de passar.', 'Os presentes secretos trazem um amigo surpresa!', 'Os cristais de gelo congelam-te. Passa pelo outro lado!', 'Com 50 moedas podes rodar a Máquina da Sorte.', 'Cada nível tem 3 estrelas. Podes ganhá-las em tentativas diferentes.', 'A bolha protege-te de um toque.', 'Os amigos repetidos dão estrelas para as Habilidades.'];
+      let n = Math.floor(Math.random() * tips.length), over = false;
+      const tip = () => { $('ldtip').textContent = 'Dica: ' + tips[n++ % tips.length] };
+      tip(); const every = setInterval(tip, 5000), slow = setTimeout(() => { $('ldmsg').textContent = 'A ligação está lenta. Espera mais um bocadinho…' }, 10000);
+      const stop = () => { clearInterval(every); clearTimeout(slow) };
+      const fail = txt => { if (over) return; stop(); box.classList.add('fail'); $('ldmsg').textContent = 'Ups! O jogo não abriu.'; $('ldtip').textContent = txt; $('ldretry').hidden = false };
+      const err = () => fail('Este aparelho não conseguiu abrir o jogo em 3D. Tenta outra vez ou usa outro navegador.');
+      addEventListener('error', err); $('ldretry').onclick = () => location.reload();
+      return { fail, done() { if (over) return; over = true; stop(); removeEventListener('error', err); box.classList.add('done'); setTimeout(() => box.remove(), 500) } };
+    })();
+  </script>
   <main>
     <div id="frame">
       <div class="tools">
@@ -1959,7 +2178,7 @@
     {
       const $ = id => document.getElementById(id);
       const frame = $('frame');
-      if (!window.THREE) { $('cpow').textContent = 'Não foi possível carregar o motor 3D. Verifica a ligação à internet e recarrega a página.'; $('play').textContent = 'Indisponível' }
+      if (!window.THREE) { $('cpow').textContent = 'Não foi possível carregar o motor 3D. Verifica a ligação à internet e recarrega a página.'; $('play').textContent = 'Indisponível'; loader.fail('Não foi possível carregar o motor 3D. Verifica a ligação à Internet.') }
       else {
         const T3 = THREE, PI = Math.PI, TAU = PI * 2;
         let rnd = Math.random; // trocado por um gerador com semente nas corridas, para todos terem a mesma toca
@@ -3995,6 +4214,7 @@
           for (const b of ['toshop', 'togacha', 'toskills', 'togoals', 'tomulti', 'toduo', 'tolevels']) $(b).disabled = false;
           mpInit();
           requestAnimationFrame(loop);
+          requestAnimationFrame(() => requestAnimationFrame(loader.done)); // só sai depois de o primeiro quadro estar desenhado
         }
         H?.ready ? H.ready(boot) : boot(H?.data ?? {});
       }
