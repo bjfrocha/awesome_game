@@ -359,6 +359,22 @@
       cursor: pointer
     }
 
+    .lv.mz {
+      background: #14707c;
+      box-shadow: 0 4px 0 #0b454d
+    }
+
+    .lv svg {
+      width: 15px;
+      height: 15px;
+      margin-left: 3px
+    }
+
+    .hmz #hh,
+    .hmz .pill:has(#hv) {
+      display: none
+    }
+
     .lv.now {
       background: #c94f16;
       box-shadow: 0 4px 0 #8a3209
@@ -1632,7 +1648,7 @@
       </div>
       <div id="mm" role="img" aria-label="Mapa da corrida" hidden><div id="mmt"></div></div>
       <div id="hud" hidden>
-        <div class="pill"><span><b id="hs">0</b> m</span></div>
+        <div class="pill"><span><b id="hs">0</b> <span id="hu">m</span></span></div>
         <div class="pill"><span id="hh"></span><span class="ac">moedas <b id="ha">0</b></span></div>
         <div class="pill"><span class="spd">velocidade</span>
           <div id="hv"><i></i></div>
@@ -1746,8 +1762,9 @@
             nata…), <b>Fundo do mar</b> (peixes, polvos, golfinhos…), <b>Espaço</b> (astronautas, extraterrestres,
             robôs…) e <b>Dinossauros</b> (T-rex, tricerátopo, pterodáctilo…). A toca muda conforme o amigo que
             escolheres! Os repetidos dão estrelas para as Habilidades. Cumpre as Metas para ganhar prémios.</p>
-          <p><b>Níveis:</b> são 25, cada um com um fim. Passa um para abrir o seguinte e tenta ganhar as 3 estrelas de
-            cada!</p>
+          <p><b>Níveis:</b> são 50, uma queda e um labirinto à vez. Passa um para abrir o seguinte e tenta ganhar as 3
+            estrelas de cada! No labirinto andas com as setas (ou W, A, S e D), ou arrastas o dedo para onde queres ir. A
+            seta dourada aponta para a saída.</p>
           <p><b>2 jogadores:</b> no mesmo computador, o Jogador 1 roda com A e D e anda com W e S; o Jogador 2 roda com
             ← → e anda com ↑ ↓. Podem empurrar-se! Num tablet, cada um arrasta o dedo no seu lado do ecrã.</p>
           <p><b>Online:</b> tu e os teus amigos abrem o jogo, entram na mesma sala com o mesmo código e fazem uma
@@ -1759,8 +1776,8 @@
       <div class="ov" id="levels" hidden>
         <div class="card wide">
           <h2>Níveis</h2>
-          <p>Chega à argola dourada para abrir o nível seguinte. Cada nível tem 3 estrelas: chegar ao fim, não perder
-            corações e apanhar as moedas pedidas.</p>
+          <p>Chega à argola dourada para abrir o nível seguinte. Há quedas e, pelo meio, <b>labirintos</b> (com o
+            desenho de labirinto). Cada nível tem 3 estrelas para ganhar!</p>
           <div id="lvlist"></div>
           <button class="big alt" id="lvback">Voltar</button>
         </div>
@@ -1880,7 +1897,7 @@
           <h2 id="overh">Ups! Fim da queda</h2>
           <p id="msg">Tenta outra vez!</p>
           <div class="stats">
-            <div><b id="dm">0</b><small>metros</small></div>
+            <div><b id="dm">0</b><small id="dmu">metros</small></div>
             <div><b id="ac">0</b><small>moedas</small></div>
             <div><b id="st">0</b><small>estrelas</small></div>
           </div>
@@ -1989,7 +2006,8 @@
         let best = 0, muted = false, musicOff = false, bank = 0, stars = 0, owned = ['raposa'], charId = 'raposa', upg = { mag: 0, gold: 0, shield: 0, heart: 0 }, goals = {}, tickets = 0, lvs = [];
         const CH = () => CHARS.find(c => c.id === charId) || CHARS[0];
         // por nível: 1 = chegou ao fim, 2 = sem perder corações, 4 = moedas pedidas
-        const cleanLvs = a => Array.isArray(a) ? a.slice(0, 25).map(x => x & 7) : [];
+        const cleanLvs = a => Array.isArray(a) ? a.slice(0, 50).map(x => x & 7) : [];
+        const oldLvs = a => cleanLvs(a).slice(0, 25).flatMap(x => [x, 0]); // versão sem labirintos: os 25 níveis eram só quedas
         function load() {
           try {
             best = +localStorage.getItem('rv4-best') || 0; muted = localStorage.getItem('rv-mute') === '1'; musicOff = localStorage.getItem('rv-music') === '0';
@@ -2000,7 +2018,8 @@
             const gg = JSON.parse(localStorage.getItem('rv-goals') || 'null'); if (gg && typeof gg === 'object') goals = gg;
             tickets = +localStorage.getItem('rv-tickets') || 0;
             charId = localStorage.getItem('rv-char') || 'raposa';
-            lvs = cleanLvs(JSON.parse(localStorage.getItem('rv-levels') || 'null'));
+            const l2 = JSON.parse(localStorage.getItem('rv-levels2') || 'null');
+            lvs = l2 ? cleanLvs(l2) : oldLvs(JSON.parse(localStorage.getItem('rv-levels') || 'null'));
           } catch (e) { }
         }
         function save() {
@@ -2009,7 +2028,7 @@
             localStorage.setItem('rv-bank', bank); localStorage.setItem('rv-stars', stars);
             localStorage.setItem('rv-owned', JSON.stringify(owned)); localStorage.setItem('rv-char', charId); localStorage.setItem('rv-upg', JSON.stringify(upg));
             localStorage.setItem('rv-goals', JSON.stringify(goals)); localStorage.setItem('rv-tickets', tickets);
-            localStorage.setItem('rv-levels', JSON.stringify(lvs));
+            localStorage.setItem('rv-levels2', JSON.stringify(lvs));
           } catch (e) { }
         }
 
@@ -2856,7 +2875,7 @@
         const goalRing = new T3.Group();
         for (const [rr, tr, col] of [[R - .5, .3, '#ffd23f'], [R - 1.05, .12, '#ffffff']]) goalRing.add(new T3.Mesh(new T3.TorusGeometry(rr, tr, 10, 48), new T3.MeshBasicMaterial({ color: col, fog: false })));
         goalRing.visible = false; scene.add(goalRing);
-        function clearWorld() { goalRing.visible = false; if (S) { for (const o of S.obs) { W.remove(o.g); o.geo?.forEach(g => g.dispose()) } for (const i of S.items) W.remove(i.g); if (S.P) for (const p of S.P) { W.remove(p.h); p.lm.map.dispose(); p.lm.dispose() } } }
+        function clearWorld() { goalRing.visible = false; if (S) { S.mz?.own.forEach(o => o.dispose()); for (const o of S.obs) { W.remove(o.g); o.geo?.forEach(g => g.dispose()) } for (const i of S.items) W.remove(i.g); if (S.P) for (const p of S.P) { W.remove(p.h); p.lm.map.dispose(); p.lm.dispose() } } }
         function reset(seed, race, duo, lvl) {
           clearWorld();
           const c = CH();
@@ -2893,6 +2912,81 @@
           } finally { rnd = keep }
         }
 
+        /* ================= labirinto ================= */
+        const CELL = 2.8, WALLW = .4, mcam = new T3.PerspectiveCamera(45, 1, .1, 200);
+        function buildMaze(l) { // sempre igual para o mesmo nível
+          const n = l.maze, rg = mulberry(l.seed), ri = k => Math.floor(rg() * k), at = (x, y) => y * n + x;
+          const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], open = Array.from({ length: n * n }, () => [0, 0, 0, 0]);
+          const cut = (x, y, d) => { open[at(x, y)][d] = 1; open[at(x + DX[d], y + DY[d])][(d + 2) % 4] = 1 };
+          const inside = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
+          const seen = new Set([at(0, n - 1)]), st = [[0, n - 1]];
+          while (st.length) {
+            const [x, y] = st[st.length - 1], ds = [0, 1, 2, 3].filter(d => inside(x + DX[d], y + DY[d]) && !seen.has(at(x + DX[d], y + DY[d])));
+            if (!ds.length) { st.pop(); continue }
+            const d = ds[ri(ds.length)]; cut(x, y, d); st.push([x + DX[d], y + DY[d]]); seen.add(at(x + DX[d], y + DY[d]))
+          }
+          for (let k = 0; k < n >> 1; k++) { const x = ri(n), y = ri(n), d = ri(4); if (inside(x + DX[d], y + DY[d])) cut(x, y, d) } // alguns atalhos
+          const dist = Array(n * n).fill(-1), q = [[0, n - 1]]; dist[at(0, n - 1)] = 0; let far = q[0];
+          for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; if (dist[at(x, y)] > dist[at(...far)]) far = q[i]; for (let d = 0; d < 4; d++) if (open[at(x, y)][d]) { const a = x + DX[d], b = y + DY[d]; if (dist[at(a, b)] < 0) { dist[at(a, b)] = dist[at(x, y)] + 1; q.push([a, b]) } } }
+          const px = v => (v - (n - 1) / 2) * CELL, sc = new T3.Scene(), z = ZONES[l.zone], own = [];
+          sc.background = new T3.Color(z.fog); sc.add(new T3.HemisphereLight(0xffffff, 0x6a5a8a, .8));
+          const sun = new T3.DirectionalLight(0xffffff, .6); sun.position.set(-5, 10, 4); sc.add(sun);
+          // paredes: [centro x, centro z, meia largura, meia profundidade]
+          const walls = [], L2 = (CELL + WALLW) / 2, h = WALLW / 2;
+          for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+            if (!open[at(x, y)][0]) walls.push([px(x) + CELL / 2, px(y), h, L2]); if (!open[at(x, y)][1]) walls.push([px(x), px(y) + CELL / 2, L2, h]);
+            if (!x) walls.push([px(0) - CELL / 2, px(y), h, L2]); if (!y) walls.push([px(x), px(0) - CELL / 2, L2, h]);
+          }
+          const tx = (TEX[l.theme] || wallTex).clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = T3.RepeatWrapping; tx.offset.set(0, 0); tx.repeat.set(n / 3, n / 3);
+          const fm = new T3.MeshLambertMaterial({ map: tx, color: new T3.Color(z.wall).lerp(new T3.Color('#ffffff'), .15) }), wm = new T3.MeshLambertMaterial({ color: z.plate }), tm = new T3.MeshLambertMaterial({ color: new T3.Color(z.ring), emissive: new T3.Color(z.ring).multiplyScalar(.25) });
+          const fg = new T3.PlaneGeometry(n * CELL, n * CELL), fl = new T3.Mesh(fg, fm); fl.rotation.x = -PI / 2; sc.add(fl);
+          const im = new T3.InstancedMesh(G.box, [wm, wm, tm, wm, wm, wm], walls.length), M4 = new T3.Matrix4();
+          walls.forEach(([x, y, a, b], i) => { M4.makeScale(a * 2, 1.2 + (i % 7) * .002, b * 2); M4.setPosition(x, .6, y); im.setMatrixAt(i, M4) }); im.frustumCulled = false; sc.add(im);
+          own.push(tx, fm, wm, tm, fg, im);
+          // moedas em casas ao acaso, muitas fora do caminho mais curto
+          const cells = []; for (let i = 0; i < n * n; i++) if (dist[i] > 0 && i !== at(...far)) cells.push(i);
+          const coins = []; for (let k = Math.round(n * n * .32); k > 0; k--) { const c = cells.splice(ri(cells.length), 1)[0], g = ITEM.a(); g.position.set(px(c % n), .8, px(Math.floor(c / n))); g.scale.setScalar(1.5); sc.add(g); coins.push(g) }
+          const exit = new T3.Group(); exit.position.set(px(far[0]), 0, px(far[1])); sc.add(exit);
+          const rgm = new T3.TorusGeometry(.95, .15, 10, 36), ring = new T3.Mesh(rgm, bmat('#ffd23f')); own.push(rgm); ring.position.y = 1.15; exit.add(ring); const gl = glow('#ffd84a', 4, .8); gl.position.y = 1.1; exit.add(gl);
+          const me = new T3.Group(), body = buildChar(CH()); body.scale.setScalar(.8); me.add(body); sc.add(me);
+          const sh = new T3.Mesh(blob.geometry, blob.material); sh.rotation.x = -PI / 2; sh.position.y = .03; sh.scale.setScalar(.7); me.add(sh);
+          const arrow = new T3.Group(); mk(G.cone, bmat('#ffd23f'), 0, .12, -1.25, .24, .5, .1, arrow).rotation.x = -PI / 2; me.add(arrow);
+          const steps = dist[at(...far)], x = px(0), y = px(n - 1);
+          return { sc, own, walls, coins, exit, ring, me, body, arrow, x, y, cx: x, cy: y, jx: 0, jy: 0, time: 0, need: Math.ceil(coins.length * .6), limit: Math.ceil((steps * CELL / 6 * 2.5 + 8) / 5) * 5, n, open, dist, far };
+        }
+        function mazeUpdate(dt) {
+          const z = S.mz; z.time += dt;
+          let dx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), dy = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+          if (!dx && !dy) { dx = z.jx; dy = z.jy }
+          const l = Math.hypot(dx, dy); z.go = l > 0;
+          if (l) {
+            const v = 6 * (hasPow('quick') ? 1.3 : 1) * dt; z.x += dx / l * v; z.y += dy / l * v;
+            z.body.rotation.y += wrap(Math.atan2(-dx, -dy) - z.body.rotation.y) * Math.min(1, dt * 14);
+            const rad = .62; // empurra para fora das paredes; nos cantos escorrega
+            for (const [wx, wy, a, b] of z.walls) {
+              const ox = z.x - Math.max(wx - a, Math.min(wx + a, z.x)), oy = z.y - Math.max(wy - b, Math.min(wy + b, z.y)), d = Math.hypot(ox, oy);
+              if (d < rad && d > 0) { z.x += ox / d * (rad - d); z.y += oy / d * (rad - d) }
+            }
+          }
+          z.coins = z.coins.filter(c => {
+            if (Math.hypot(c.position.x - z.x, c.position.z - z.y) > (hasPow('reach') ? 1.5 : 1)) return true;
+            z.sc.remove(c); S.acorns++; SFX.acorn(); bump('acorns', 1); return false
+          });
+          if (Math.hypot(z.exit.position.x - z.x, z.exit.position.z - z.y) < .9) gameOver(true);
+        }
+        function drawMaze() {
+          const z = S.mz, k = .12, asp = camera.aspect, d = 18.5 / Math.min(1, asp), vh = d * .41, half = z.n * CELL / 2 + 1;
+          // a câmara segue a personagem, mas não sai do labirinto (em cima deixa espaço para os botões)
+          const lx = Math.max(0, half - vh * asp), ly = Math.max(0, half - vh * .9), tx = Math.max(-lx, Math.min(lx, z.x)), ty = Math.max(-ly - (ly ? 3 : 0), Math.min(ly, z.y));
+          z.cx += (tx - z.cx) * k; z.cy += (ty - z.cy) * k;
+          z.me.position.set(z.x, 0, z.y); animChar(z.body, z.go && mode === 'play' ? t * 1.6 : t * .5);
+          z.arrow.rotation.y = Math.atan2(z.x - z.exit.position.x, z.y - z.exit.position.z);
+          z.ring.rotation.y = t * 1.5; for (const c of z.coins) c.userData.spin.rotation.y = t * 3;
+          mcam.aspect = asp; mcam.updateProjectionMatrix();
+          mcam.position.set(z.cx, d * .9, z.cy + d * .44); mcam.lookAt(z.cx, 0, z.cy);
+          renderer.render(z.sc, mcam);
+        }
+
         /* ================= controlos ================= */
         const keys = {};
         addEventListener('keydown', e => {
@@ -2914,12 +3008,17 @@
         });
         cvs.addEventListener('pointermove', e => {
           const q = pds.get(e.pointerId); if (!q || mode !== 'play') return;
+          if (S.mz) { // labirinto: o dedo é um joystick, a partir do sítio onde tocou
+            if (q !== pd) return;
+            const x = e.clientX - q.x, y = e.clientY - q.y, l = Math.hypot(x, y); if (l < 10) return;
+            S.mz.jx = x / l; S.mz.jy = y / l; if (l > 46) { q.x = e.clientX - x / l * 46; q.y = e.clientY - y / l * 46 } return
+          }
           const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
           if (S.duo) { const p = S.P[q.pl]; if (p?.alive) { const k = rotK(p) * TAU / Math.max(320, frame.clientWidth * 0.6); p.th += dx * k; p.thv = dx * k * 60; p.drag = true; p.z = Math.max(ZMIN, Math.min(ZMAX, p.z + dy * 0.035)) } return }
           const k = (frozen > 0 && CH().pow !== 'ice' ? 0.5 : 1) * (hasPow('quick') ? 1.3 : 1) * TAU / Math.max(320, frame.clientWidth * 0.9);
           th += dx * k; thv = dx * k * 60;
         });
-        const endP = e => { const q = pds.get(e.pointerId); pds.delete(e.pointerId); if (q && S?.P?.[q.pl]) S.P[q.pl].drag = false; pd = pds.size ? [...pds.values()][0] : null };
+        const endP = e => { const q = pds.get(e.pointerId); pds.delete(e.pointerId); if (S?.mz && q === pd) S.mz.jx = S.mz.jy = 0; if (q && S?.P?.[q.pl]) S.P[q.pl].drag = false; pd = pds.size ? [...pds.values()][0] : null };
         cvs.addEventListener('pointerup', endP); cvs.addEventListener('pointercancel', endP);
         addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.body.classList.add('touch') }, true);
         const btn = { acc: false, brk: false };
@@ -2935,7 +3034,8 @@
         const overlayIs = id => !$(id).hidden;
         function show(id) {
           for (const o of OVS) $(o).hidden = o !== id;
-          $('hud').hidden = !(mode === 'play' || mode === 'pause'); $('sp').hidden = mode !== 'play';
+          $('hud').hidden = !(mode === 'play' || mode === 'pause'); $('sp').hidden = mode !== 'play' || !!S?.mz;
+          $('hud').classList.toggle('hmz', !!S?.mz); $('hu').textContent = S?.mz ? 's' : 'm'; $('dmu').textContent = S?.mz ? 'segundos' : 'metros';
           if (!S?.race) $('hr').hidden = $('hl').hidden = true;
           if (!S?.race || !(mode === 'play' || mode === 'pause')) $('mm').hidden = true;
           if (id === 'multi') renderMulti();
@@ -2985,29 +3085,37 @@
         if (!document.fullscreenEnabled && !document.documentElement.requestFullscreen) $('full').hidden = true;
         function again() { if (S?.duo && mode === 'over') startDuo(); else if (S?.race && mode === 'over') backToRoom(); else if (S?.lvl && mode === 'over') startLevel(Math.min(LEVELS.length - 1, S.lvl.i + (S.won ? 1 : 0))); else start() }
         /* ---- níveis: 5 por tema, sempre com a mesma toca ---- */
-        const LEVELS = Array.from({ length: 25 }, (_, i) => { const len = 500 + i * 50; return { i, len, base: i * 20, seed: 7001 + i * 977, coins: Math.round(len * 0.05), theme: THEMES[Math.floor(i / 5)].id } });
+        const LEVELS = Array.from({ length: 50 }, (_, i) => { // uma queda, um labirinto, uma queda…
+          const f = i >> 1, theme = THEMES[Math.floor(i / 10)].id, seed = 7001 + f * 977;
+          if (i % 2) return { i, theme, seed: seed + 13, maze: 5 + Math.floor(f / 3), zone: f % 5 };
+          const len = 500 + f * 50; return { i, len, base: f * 20, seed, coins: Math.round(len * 0.05), theme }
+        });
+        const MZICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h18v18H8V8h8v8h-4" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
         const lvStars = m => { const n = (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); return '★'.repeat(n) + (n < 3 ? '<i>' + '★'.repeat(3 - n) + '</i>' : '') };
         function renderLevels() {
           const now = LEVELS.findIndex(l => !(lvs[l.i] & 1));
           $('lvlist').innerHTML = THEMES.map(t => '<h3>' + t.name + '</h3><div class="lvs">' + LEVELS.filter(l => l.theme === t.id).map(l => {
             const m = lvs[l.i] || 0, open = l.i === 0 || m & 1 || lvs[l.i - 1] & 1, n = (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
-            return '<button class="lv' + (l.i === now ? ' now' : '') + '" data-i="' + l.i + '"' + (open ? '' : ' disabled') + ' aria-label="Nível ' + (l.i + 1) + (open ? ', ' + n + ' de 3 estrelas' : ', fechado') + '">' + (l.i + 1) + '<span class="lst">' + (open ? lvStars(m) : '') + '</span></button>'
+            return '<button class="lv' + (l.maze && open ? ' mz' : '') + (l.i === now ? ' now' : '') + '" data-i="' + l.i + '"' + (open ? '' : ' disabled') + ' aria-label="Nível ' + (l.i + 1) + (l.maze ? ', labirinto' : '') + (open ? ', ' + n + ' de 3 estrelas' : ', fechado') + '"><span>' + (l.i + 1) + (l.maze ? MZICO : '') + '</span><span class="lst">' + (open ? lvStars(m) : '') + '</span></button>'
           }).join('') + '</div>').join('');
         }
         function startLevel(i) {
           const l = LEVELS[i]; ensureGoals(); setTheme(l.theme); reset(l.seed, null, null, l);
-          mode = 'play'; hudKey = ''; show(null); SFX.power(); last = performance.now(); toast('Nível ' + (i + 1)); gToast('Chega aos ' + l.len + ' m · apanha ' + l.coins + ' moedas'); bump('runs', 1)
+          if (l.maze) S.mz = buildMaze(l);
+          mode = 'play'; hudKey = ''; show(null); SFX.power(); last = performance.now(); toast('Nível ' + (i + 1));
+          if (l.maze) gToast('Labirinto! Encontra a saída · apanha ' + S.mz.need + ' moedas');
+          else { gToast('Chega aos ' + l.len + ' m · apanha ' + l.coins + ' moedas'); bump('runs', 1) }
         }
         $('lvlist').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) startLevel(+b.dataset.i) });
         $('tolevels').onclick = $('overlevels').onclick = () => { mode = 'menu'; reset(); show('levels') };
         $('lvback').onclick = () => show('menu');
         $('lvagain').onclick = () => startLevel(S.lvl.i);
         function levelEnd(win) {
-          const l = S.lvl, n = l.i + 1, got = win ? 1 | (S.hitOnce ? 0 : 2) | (S.acorns >= l.coins ? 4 : 0) : 0, old = lvs[l.i] || 0, fresh = got & ~old;
+          const l = S.lvl, z = S.mz, need = z ? z.need : l.coins, n = l.i + 1, got = win ? 1 | ((z ? z.time > z.limit : S.hitOnce) ? 0 : 2) | (S.acorns >= need ? 4 : 0) : 0, old = lvs[l.i] || 0, fresh = got & ~old;
           const ns = (fresh & 1) + (fresh >> 1 & 1) + (fresh >> 2 & 1), nb = fresh & 1 ? 20 : 0;
           for (let k = 0; k < l.i; k++) lvs[k] = lvs[k] || 0;
           lvs[l.i] = old | got; stars += ns; bank += nb;
-          $('lvres').innerHTML = [[1, 'Chegar ao fim (' + l.len + ' m)'], [2, 'Não perder corações'], [4, 'Apanhar ' + l.coins + ' moedas (' + S.acorns + ')']].map(([b, s]) => '<li class="' + (got & b ? '' : 'no') + '">' + (got & b ? '★ ' : '☆ ') + s + '</li>').join('');
+          $('lvres').innerHTML = [[1, z ? 'Encontrar a saída' : 'Chegar ao fim (' + l.len + ' m)'], [2, z ? 'Sair em ' + z.limit + ' segundos' : 'Não perder corações'], [4, 'Apanhar ' + need + ' moedas (' + S.acorns + ')']].map(([b, s]) => '<li class="' + (got & b ? '' : 'no') + '">' + (got & b ? '★ ' : '☆ ') + s + '</li>').join('');
           $('overh').textContent = win ? 'Nível ' + n + ' completo!' : 'Nível ' + n + ': quase!';
           $('msg').textContent = !win ? 'Faltavam ' + Math.max(1, Math.ceil(l.len - S.dist)) + ' m. Tenta outra vez!' : l.i === LEVELS.length - 1 ? 'Chegaste ao último nível. Parabéns!' : got === 7 ? 'Perfeito! Três estrelas!' : 'Muito bem! O nível seguinte está aberto.';
           $('again').textContent = win && l.i < LEVELS.length - 1 ? 'Nível seguinte' : 'Repetir nível';
@@ -3022,7 +3130,7 @@
         const mult = () => multFor(CH());
         function gameOver(win) {
           mode = 'over'; S.won = !!win; if (win) { SFX.power(); setTimeout(SFX.star, 220) } else SFX.over();
-          const m = win ? S.lvl.len : Math.floor(S.dist), rec = !S.lvl && m > best; if (rec) best = m;
+          const m = S.mz ? Math.ceil(S.mz.time) : win ? S.lvl.len : Math.floor(S.dist), rec = !S.lvl && m > best; if (rec) best = m;
           const gain = Math.round(S.acorns * mult()); bank += gain; stars += S.starsRun; save(); hot();
           $('dm').textContent = m; $('ac').textContent = gain; $('st').textContent = S.starsRun;
           $('best2').textContent = best;
@@ -3681,6 +3789,7 @@
           if (giftT > 0) { giftT -= dt; if (giftT <= 0 || mode === 'menu') $('giftpop').hidden = true }
           mpTick(dt);
           if (mode !== 'play') { if (mode === 'menu') th += dt * 0.25; thv = 0; return }
+          if (S.mz) { mazeUpdate(dt); return }
           if (S.duo) { duoUpdate(dt, v); return }
 
           S.speed = 14 + Math.min(22, (S.dist + (S.lvl?.base || 0)) * 0.011);
@@ -3761,13 +3870,13 @@
           const sh = S.shake > 0 ? (rnd() - .5) * .3 : 0;
           if (S.duo) { camera.position.set(sh, sh, 9.5); camera.lookAt(0, -0.4, -14) }
           else { const cz = 6.4 + Math.max(0, S.pz) * 1.2; camera.position.set(sh, -0.6 + sh, cz); camera.lookAt(0, -1.9, cz - 20.4) }
-          renderer.render(scene, camera);
+          if (S.mz) drawMaze(); else renderer.render(scene, camera);
           $('frost').style.opacity = Math.min(1, frozen / 1.2);
           if (flashT > 0) { flashT -= 1 / 60 } $('flash').style.opacity = Math.max(0, flashT / 0.4);
           if (mode === 'play' || mode === 'pause') {
             const hh = S.duo ? S.P.map(p => pn(p.i).slice(0, 10) + ' ' + (p.alive ? '♥'.repeat(p.hearts) : '✗')).join('   ') : '♥'.repeat(S.hearts),
-              acn = S.duo ? S.P.reduce((a, p) => a + p.acorns, 0) : S.acorns, k = Math.floor(S.dist) + '|' + hh + '|' + acn;
-            if (k !== hudKey) { hudKey = k; $('hs').textContent = Math.floor(S.dist) + (S.lvl ? ' / ' + S.lvl.len : ''); $('ha').textContent = acn + (S.lvl ? ' / ' + S.lvl.coins : ''); $('hh').textContent = hh }
+              acn = S.duo ? S.P.reduce((a, p) => a + p.acorns, 0) : S.acorns, k = Math.floor(S.mz ? S.mz.time : S.dist) + '|' + hh + '|' + acn;
+            if (k !== hudKey) { hudKey = k; $('hs').textContent = S.mz ? Math.floor(S.mz.time) + ' / ' + S.mz.limit : Math.floor(S.dist) + (S.lvl ? ' / ' + S.lvl.len : ''); $('ha').textContent = acn + (S.lvl ? ' / ' + (S.mz ? S.mz.need : S.lvl.coins) : ''); $('hh').textContent = hh }
             const mg = S.duo ? Math.max(...S.P.map(p => p.alive ? p.magnet : 0)) : S.magnet;
             $('hm').style.width = (mg / (S.magDur || 6) * 180) + 'px';
             $('hv').firstChild.style.width = Math.round(Math.min(100, (S.speed * S.sm - 6) / (36 * 1.7 - 6) * 100)) + '%';
@@ -3782,7 +3891,7 @@
 
         /* ================= arranque ================= */
         const H = window.claude?.hot;
-        function hot() { H?.snapshot?.(() => ({ best, muted, musicOff, bank, stars, owned, charId, upg, goals, tickets, lvs })) }
+        function hot() { H?.snapshot?.(() => ({ best, muted, musicOff, bank, stars, owned, charId, upg, goals, tickets, lvs2: lvs })) }
         function boot(d) {
           load();
           if (d) {
@@ -3794,7 +3903,7 @@
             if (d.upg && typeof d.upg === 'object') for (const k in upg) upg[k] = Math.max(upg[k], +d.upg[k] || 0);
             if (typeof d.charId === 'string' && owned.includes(d.charId)) charId = d.charId;
             if (d.tickets > tickets) tickets = d.tickets;
-            cleanLvs(d.lvs).forEach((x, i) => { lvs[i] = (lvs[i] || 0) | x });
+            (d.lvs2 ? cleanLvs(d.lvs2) : oldLvs(d.lvs)).forEach((x, i) => { lvs[i] = (lvs[i] || 0) | x });
             if (d.goals && typeof d.goals === 'object' && !Object.keys(goals).length) goals = d.goals;
           }
           if (!owned.includes(charId)) charId = 'raposa';
