@@ -721,6 +721,77 @@
       border-color: #ff7b22
     }
 
+    .chk {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-height: 44px;
+      margin: 14px 0 4px;
+      font-size: 16px;
+      cursor: pointer
+    }
+
+    #mpubs .go,
+    #rklist .st {
+      margin-left: auto
+    }
+
+    #rklist .pos {
+      min-width: 38px
+    }
+
+    .chk input {
+      color-scheme: light;
+      width: 24px;
+      height: 24px;
+      flex: none;
+      accent-color: #9b4dd8
+    }
+
+    .mlist .go {
+      min-height: 40px;
+      padding: 4px 14px;
+      border: 0;
+      border-radius: 12px;
+      background: #c94f16;
+      color: #fff;
+      font: 600 16px Fredoka, sans-serif;
+      cursor: pointer
+    }
+
+    .mlist .go:disabled {
+      background: #d9cfe8;
+      color: #6d6282
+    }
+
+    .rkpick {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 22px
+    }
+
+    .rkpick b {
+      min-width: 130px;
+      text-align: center
+    }
+
+    .rkpick button {
+      width: 48px;
+      height: 48px;
+      border: 0;
+      border-radius: 14px;
+      background: #5b3fa8;
+      color: #fff;
+      font: 700 26px Fredoka, sans-serif;
+      cursor: pointer
+    }
+
+    .rkpick button:disabled {
+      opacity: .4
+    }
+
     .mroom {
       font-size: 18px
     }
@@ -1982,7 +2053,7 @@
             <button class="link" id="tohelp">Como jogar</button>
             <button class="link" id="install" hidden>Instalar o jogo</button>
             <!-- versão do jogo: mudar aqui e no CHANGELOG.md -->
-            <small id="ver">Versão 1.2.0</small>
+            <small id="ver">Versão 1.3.0</small>
           </div>
         </div>
       </div>
@@ -2034,8 +2105,9 @@
             dar a volta pelas paredes e pelo teto. A saída está lá ao fundo.</p>
           <p><b>2 jogadores:</b> no mesmo computador, o Jogador 1 roda com A e D e anda com W e S; o Jogador 2 roda com
             ← → e anda com ↑ ↓. Podem empurrar-se! Num tablet, cada um arrasta o dedo no seu lado do ecrã.</p>
+          <p><b>Ranking:</b> cada nível tem a lista dos 10 mais rápidos. Só apareces se quiseres participar.</p>
           <p><b>Online:</b> tu e os teus amigos abrem o jogo, entram na mesma sala com o mesmo código e fazem uma
-            corrida pela mesma toca. O mapa à direita mostra onde vai cada um. Ganha quem cair mais fundo!</p>
+            corrida pela mesma toca. Também podes criar uma sala pública, ou entrar numa da lista. O mapa à direita mostra onde vai cada um. Ganha quem cair mais fundo!</p>
           <button class="big alt" id="helpback">Percebi!</button>
         </div>
       </div>
@@ -2045,8 +2117,31 @@
           <h2>Níveis</h2>
           <p>Chega à argola dourada para abrir o nível seguinte. Há quedas,
             <b>labirintos</b> e <b>túneis labirinto</b>, à vez. Cada nível tem 3 estrelas para ganhar!</p>
+          <button class="big" id="lvrank">Ranking por nível</button>
           <div id="lvlist"></div>
           <button class="big alt" id="lvback">Voltar</button>
+        </div>
+      </div>
+
+      <div class="ov" id="rank" hidden>
+        <div class="card">
+          <h2>Ranking</h2>
+          <div class="rkpick"><button id="rkprev" aria-label="Nível anterior">‹</button><b id="rkname"></b><button
+              id="rknext" aria-label="Nível seguinte">›</button></div>
+          <p class="odds" id="rkmsg" role="status"></p>
+          <ol class="mlist rank" id="rklist"></ol>
+          <div id="rkjoin">
+            <p>Queres aparecer aqui? O teu nome, a tua personagem e os teus melhores tempos ficam à vista de todos. Usa
+              uma alcunha, nunca o teu nome verdadeiro!</p>
+            <label class="fld">A tua alcunha<input id="rknick" maxlength="14" autocomplete="off"
+                spellcheck="false"></label>
+            <button class="big" id="rkyes">Participar no ranking</button>
+          </div>
+          <div id="rkin" hidden>
+            <p>Participas como <b id="rkme"></b>. Os teus melhores tempos são enviados sozinhos.</p>
+            <button class="link" id="rkno" style="color:#5b3fa8">Sair do ranking e apagar os meus tempos</button>
+          </div>
+          <button class="big alt" id="rkback">Voltar</button>
         </div>
       </div>
 
@@ -2137,9 +2232,15 @@
                 placeholder="por exemplo: toca7"></label>
             <div class="row3"><button class="big" id="mjoin">Entrar na sala</button><button class="big alt"
                 id="mnew">Criar sala nova</button></div>
+            <label class="chk"><input type="checkbox" id="mpub"> <span>A sala nova é pública: qualquer pessoa a pode ver e
+                entrar</span></label>
+            <h3>Salas públicas</h3>
+            <p class="odds" id="mpubmsg" role="status"></p>
+            <ul class="mlist" id="mpubs"></ul>
           </div>
           <div id="mroombox" hidden>
             <p class="mroom">Sala <b id="mcodeb"></b> <small>Diz este código aos teus amigos.</small></p>
+            <p class="odds" id="mpubin" hidden>Esta sala é pública: aparece na lista e qualquer pessoa pode entrar.</p>
             <ul class="mlist" id="mlist"></ul>
             <div class="row3"><button class="big alt" id="mready">Estou pronto!</button><button class="big" id="mgo"
                 disabled>Começar corrida</button></div>
@@ -2173,10 +2274,12 @@
             <ol class="mlist rank" id="mrank"></ol>
           </div>
           <ul id="lvres" hidden></ul>
+          <p id="rkline" role="status" hidden></p>
           <p id="recline"><span>Recorde: </span><b id="best2">0</b> m</p>
           <p id="banked"></p>
           <button class="big" id="again">Cair outra vez</button>
           <button class="big alt" id="lvagain" hidden>Repetir nível</button>
+          <button class="big alt" id="overrank" hidden>Ranking deste nível</button>
           <button class="big alt" id="overlevels" hidden>Ver níveis</button>
           <button class="big alt" id="overgoals" hidden>Receber metas</button>
           <button class="big alt" id="tomenu">Menu</button>
@@ -3483,7 +3586,7 @@
 
         /* ================= ecrãs ================= */
         let ready = false;
-        const OVS = ['menu', 'paused', 'over', 'shop', 'gacha', 'skills', 'goals', 'help', 'multi', 'duo', 'levels', 'instios'];
+        const OVS = ['menu', 'paused', 'over', 'shop', 'gacha', 'skills', 'goals', 'help', 'multi', 'duo', 'levels', 'instios', 'rank'];
         const overlayIs = id => !$(id).hidden;
         function show(id) {
           for (const o of OVS) $(o).hidden = o !== id;
@@ -3493,8 +3596,9 @@
           if (!S?.race || !(mode === 'play' || mode === 'pause')) $('mm').hidden = true;
           if (id === 'multi') renderMulti();
           if (id === 'levels') renderLevels();
+          lobbySync();
           if (id === 'menu') $('lvtag').textContent = lvs.filter(x => x & 1).length + ' de ' + LEVELS.length;
-          if (id === 'over') { const l = !!S.lvl; $('lvres').hidden = $('overlevels').hidden = !l; $('lvagain').hidden = !(l && S.won && S.lvl.i < LEVELS.length - 1); $('recline').hidden = l }
+          if (id === 'over') { const l = !!S.lvl; $('lvres').hidden = $('overlevels').hidden = $('overrank').hidden = $('rkline').hidden = !l; $('lvagain').hidden = !(l && S.won && S.lvl.i < LEVELS.length - 1); $('recline').hidden = l }
           const c = CH();
           $('bank1').textContent = bank; $('best1').textContent = best; $('stars1').textContent = stars;
           if (id === 'menu') menuChar();
@@ -3596,7 +3700,7 @@
           const race = !!S.race;
           $('mres').hidden = !race; $('again').textContent = race ? 'Voltar à sala' : 'Cair outra vez'; $('overh').textContent = 'Ups! Fim da queda';
           if (S.lvl) {
-            const { ns, nb } = levelEnd(win); save(); hot(); $('st').textContent = S.starsRun + ns;
+            const { ns, nb } = levelEnd(win); rankAfter(win); save(); hot(); $('st').textContent = S.starsRun + ns;
             $('banked').textContent = '+' + (gain + nb) + ' moedas no mealheiro (tens ' + bank + ').' + (nb ? ' Inclui ' + nb + ' de prémio por passares o nível!' : '');
           }
           if (race) { mpPres({ d: Math.round(S.dist * 10) / 10, a: false }); MP.rt = 0; renderRank() }
@@ -3945,10 +4049,25 @@
 
         /* ================= multijogador (sala em tempo real) ================= */
         // Tudo o que chega dos outros jogadores é tratado como dado não fiável: textContent, números verificados.
-        const MP = { room: null, nr: null, code: '', nick: '', rdy: false, state: 'wait', seen: new Set(), go: null, cd: 0, cdN: 0, ghosts: new Map(), pt: 0, rt: 0, won: false };
+        const MP = { room: null, nr: null, code: '', nick: '', rdy: false, state: 'wait', seen: new Set(), go: null, cd: 0, cdN: 0, ghosts: new Map(), pt: 0, rt: 0, won: false, pub: false, lob: null, lobBusy: false, lobT: 0 };
         const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 14);
         const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0 };
-        const pName = p => p.sameTab ? MP.nick : (clean(p.presence?.n) || 'Amigo');
+        /* filtro de palavrões, igual ao de is_bad_name em supabase/ranking.sql: mudar sempre os dois.
+           Ordem: palavras inteiras | inícios de palavra | em qualquer sítio. Assim "Cunha", "Disputa" ou "Esmeralda" continuam a passar. */
+        const BADRX = /^(cu|cuz(ao|inho|oes)|conas?|pilas?|pichas?|mamadas?|fufas?|maricas|cornos?|cornud[oa]|vadias?|fdp|pqp|vtnc|vsf|crl|tesao|sex|sexo|sexy|penis|nazis?|cag(a|ar|ao|ada|alh.*)|shit|shits|shitty|niggas?|ass|dicks?|cocks?|cunts?|sluts?|rape|rapist|fags?|porn|cum|boobs?|tits)$|^(fod|put(a|edo|inha|ain)|porra)|daputa|mefod|caralh|karalh|merda|merde|mierda|cabrao|cabroes|paneleir|panasca|punhet|bucet|boceta|piroca|arrombad|vagina|esperma|pedofil|violador|porno|hitler|fuck|bitch|whore|nigger|asshole|bullshit|pussy|dildo|faggot|cumshot|gilipollas|pendejo|connard|salope/;
+        const badMemo = new Map();
+        function isBad(name) {
+          if (badMemo.has(name)) return badMemo.get(name);
+          const low = String(name).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), leet = low.replace(/[034578@$€]/g, x => ({ 0: 'o', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '€': 'e' })[x]);
+          let bad = false;
+          for (const v of [low, leet.replace(/[1!|]/g, 'i'), leet.replace(/[1!|]/g, 'l')]) { // "p0rra", "cara1ho"…
+            const t = v.replace(/[^a-z]+/g, ' ').trim(), w = [...t.split(' '), t.replace(/ /g, '')]; // … e "p u t a"
+            for (const x of w) for (const y of [x, x.replace(/(.)\1\1+/g, '$1$1'), x.replace(/(.)\1+/g, '$1')]) if (BADRX.test(y)) bad = true; // … e "puuuta"
+          }
+          if (badMemo.size > 500) badMemo.clear(); badMemo.set(name, bad); return bad
+        }
+        const okName = s => { const v = clean(s); return v && !isBad(v) ? v : '' }; // vazio se não servir
+        const pName = p => p.sameTab ? MP.nick : (okName(p.presence?.n) || 'Amigo');
         const pChar = p => CHARS.find(c => c.id === p.presence?.c) || CHARS[0];
         const peersNow = () => { try { return MP.nr ? MP.nr.peers().filter(p => p.kind === 'viewer') : [] } catch (e) { return [] } };
         /* ---- fora do Claude: salas no Supabase Realtime (presença + mensagens) ---- */
@@ -3967,7 +4086,7 @@
               const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 20 } } });
               const ch = sb.channel(name, { config: { presence: { key: me }, broadcast: { self: false } } });
               const fire = () => { try { cb?.() } catch (e) { } };
-              const send = () => { sendT = null; last = Date.now(); ch.send({ type: 'broadcast', event: 'p', payload: { id: me, s: st } }).catch(() => { }) };
+              const send = () => { sendT = null; if (!Object.keys(st).length) return; last = Date.now(); ch.send({ type: 'broadcast', event: 'p', payload: { id: me, s: st } }).catch(() => { }) };
               const queue = () => { if (!dead && !sendT) sendT = setTimeout(send, Math.max(0, 100 - (Date.now() - last))) };
               const beat = setInterval(queue, 3000); // de vez em quando volta a dizer quem é, para quem chegou depois
               const close = () => { if (dead) return Promise.resolve(); dead = true; clearInterval(beat); clearTimeout(sendT); return sb.removeChannel(ch) };
@@ -4006,7 +4125,7 @@
           };
         }
         function mpInit() {
-          try { MP.nick = clean(localStorage.getItem('rv-nick')) } catch (e) { }
+          try { MP.nick = okName(localStorage.getItem('rv-nick')) } catch (e) { }
           if (!MP.nick) MP.nick = 'Jogador ' + (10 + Math.floor(Math.random() * 90));
           $('mnick').value = MP.nick;
           if (typeof window.claude?.use !== 'function') { // fora do Claude: Supabase
@@ -4019,7 +4138,118 @@
         }
         function mpPres(patch) { if (!MP.nr) return; MP.nr.presence(patch || { n: MP.nick, c: charId, rdy: MP.rdy }).catch(() => { }) }
         function mpMsg(s) { $('mmsg').textContent = s }
-        async function mpJoin(code) {
+        /* ---- lista de salas públicas: um canal à parte, onde só o criador de cada sala pública a anuncia ---- */
+        const MAXP = 8, lobbyWant = () => !!MP.room && (MP.nr ? MP.pub : overlayIs('multi'));
+        async function lobbySync() {
+          if (MP.lobBusy) return;
+          if (!lobbyWant()) { if (MP.lob) { const o = MP.lob; MP.lob = null; o.leave().catch(() => { }) } return }
+          if (MP.lob) { lobbySay(); return }
+          if (Date.now() < MP.lobT) return;
+          MP.lobBusy = true;
+          try {
+            const nr = await MP.room.join('lista-publica-1'); MP.lob = nr;
+            nr.onPeers(renderRooms, () => { if (MP.lob === nr) { MP.lob = null; MP.lobT = Date.now() + 5000; renderRooms(); setTimeout(lobbySync, 5200) } });
+          } catch (e) { MP.lobT = Date.now() + 5000; setTimeout(lobbySync, 5200) }
+          MP.lobBusy = false; renderRooms();
+          if (MP.lob) lobbySync(); // entretanto pode ter mudado de ecrã ou de sala
+        }
+        let said = '';
+        function lobbySay() { // anuncia a nossa sala, ou deixa de a anunciar
+          const p = MP.nr && MP.pub ? { c: MP.code, n: MP.nick, k: Math.max(1, peersNow().length), b: mode === 'play' || mode === 'count' || peersNow().some(p => !p.sameTab && p.presence?.a === true) } : null;
+          const k = MP.lob ? JSON.stringify(p) : ''; if (MP.lob.said === k || (!p && !MP.lob.said)) return;
+          MP.lob.said = k; MP.lob.presence({ pub: p }).catch(() => { })
+        }
+        function publicRooms() {
+          const m = new Map(); let L = []; try { L = MP.lob ? MP.lob.peers() : [] } catch (e) { }
+          for (const p of L) {
+            const q = p.presence?.pub; if (p.sameTab || !q || typeof q !== 'object' || typeof q.c !== 'string' || !/^[a-z0-9]{3,10}$/.test(q.c) || m.has(q.c)) continue;
+            m.set(q.c, { c: q.c, n: okName(q.n) || 'Amigo', k: Math.round(num(q.k, 1, 99)), b: q.b === true })
+          }
+          return [...m.values()].sort((a, b) => (a.b - b.b) || (a.k >= MAXP) - (b.k >= MAXP) || b.k - a.k || (a.c < b.c ? -1 : 1)).slice(0, 30);
+        }
+        function renderRooms() {
+          if (!overlayIs('multi') || MP.nr) return;
+          const L = publicRooms(), ul = $('mpubs'), foc = document.activeElement?.dataset?.c; ul.textContent = '';
+          $('mpubmsg').textContent = !MP.lob ? 'A procurar salas…' : L.length ? '' : 'Ainda não há salas públicas. Cria tu a primeira!';
+          for (const q of L) {
+            const li = document.createElement('li'), b = document.createElement('b'), st = document.createElement('span'), go = document.createElement('button');
+            b.textContent = 'Sala de ' + q.n; st.className = 'st'; st.textContent = q.k + (q.k === 1 ? ' jogador' : ' jogadores') + (q.b ? ' · a correr' : '');
+            go.className = 'go'; go.dataset.c = q.c; go.disabled = q.k >= MAXP; go.textContent = go.disabled ? 'Cheia' : 'Entrar'; go.setAttribute('aria-label', go.textContent + ', sala de ' + q.n);
+            li.append(b, st, go); ul.append(li); if (foc === q.c) go.focus();
+          }
+        }
+        $('mpubs').addEventListener('click', e => { const c = e.target.dataset?.c; if (c && !e.target.disabled) mpJoin(c) });
+        setInterval(() => { if (MP.lob && MP.nr && MP.pub) lobbySay() }, 2000); // número de jogadores e corrida em curso
+
+        /* ================= ranking por nível (Supabase, ver supabase/ranking.sql) ================= */
+        const RANK_REV = 1; // subir sempre que os níveis mudarem de desenho: os tempos antigos deixam de contar
+        const RK = { on: false, id: '', times: {}, lv: 0, from: 'levels', q: 0 };
+        try {
+          RK.on = localStorage.getItem('rv-rank') === '1'; RK.id = localStorage.getItem('rv-pid') || '';
+          const o = JSON.parse(localStorage.getItem('rv-times-' + RANK_REV) || '{}'); for (const k in o) if (LEVELS[k] && o[k] > 0) RK.times[k] = Math.round(+o[k]);
+        } catch (e) { }
+        const rkSave = () => { try { localStorage.setItem('rv-rank', RK.on ? '1' : '0'); if (RK.on) localStorage.setItem('rv-pid', RK.id); else localStorage.removeItem('rv-pid'); localStorage.setItem('rv-times-' + RANK_REV, JSON.stringify(RK.times)) } catch (e) { } };
+        const rkTime = ms => { const s = ms / 1000, m = Math.floor(s / 60); return m ? m + ' min ' + (s - m * 60).toFixed(1).replace('.', ',').padStart(4, '0') + ' s' : s.toFixed(1).replace('.', ',') + ' s' };
+        const rkId = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join('') };
+        async function rpc(fn, body) {
+          const a = new AbortController(), k = setTimeout(() => a.abort(), 8000);
+          try {
+            const q = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPA_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: a.signal });
+            if (!q.ok) throw Object.assign(new Error(fn), { status: q.status });
+            const x = await q.text(); return x ? JSON.parse(x) : null
+          } finally { clearTimeout(k) }
+        }
+        const rkSend = i => rpc('submit_score', { p_player: RK.id, p_rev: RANK_REV, p_level: i + 1, p_name: MP.nick, p_chr: charId, p_ms: RK.times[i] });
+        const rkTop = i => rpc('top_scores', { p_rev: RANK_REV, p_level: i + 1, p_player: RK.on ? RK.id : null });
+        const rkErr = e => e.status === 404 ? 'O ranking ainda não está disponível.' : 'Não foi possível ligar ao ranking. Tenta mais tarde.';
+        async function rankAfter(win) { // no fim de um nível
+          const el = $('rkline'); el.textContent = ''; if (!win) return;
+          const st = S, i = S.lvl.i, ms = Math.round((S.lt || 0) * 1000), old = RK.times[i], rec = !old || ms < old;
+          if (rec) { RK.times[i] = ms; rkSave() }
+          const txt = 'Tempo: ' + rkTime(ms) + (rec ? ' · o teu melhor!' : ' · o teu melhor: ' + rkTime(old)); el.textContent = txt;
+          if (!RK.on) return;
+          try {
+            await rkSend(i); const me = (await rkTop(i) || []).find(x => x.me === true);
+            if (S === st && me) el.textContent = txt + ' · ' + Math.round(num(me.pos, 1, 1e9)) + '.º no ranking'
+          } catch (e) { if (S === st) el.textContent = txt + ' · ' + rkErr(e) }
+        }
+        async function renderRankLv(keep) {
+          const i = RK.lv, l = LEVELS[i], q = ++RK.q, ol = $('rklist');
+          $('rkname').textContent = 'Nível ' + (i + 1); $('rkprev').disabled = !i; $('rknext').disabled = i === LEVELS.length - 1;
+          $('rkjoin').hidden = RK.on; $('rkin').hidden = !RK.on; $('rkme').textContent = MP.nick;
+          ol.textContent = ''; if (!keep) $('rkmsg').textContent = 'A carregar…';
+          let L; try { L = await rkTop(i) } catch (e) { if (q === RK.q) $('rkmsg').textContent = rkErr(e); return }
+          if (q !== RK.q) return; // já mudou de nível
+          L = Array.isArray(L) ? L.slice(0, 11) : [];
+          if (!keep || L.length) $('rkmsg').textContent = L.length ? (l.rows ? 'Túnel labirinto' : l.maze ? 'Labirinto' : 'Queda de ' + l.len + ' m') + ' · os mais rápidos' : 'Ainda ninguém tem tempo neste nível. Sê o primeiro!';
+          for (const x of L) {
+            const li = document.createElement('li'), pos = document.createElement('span'), im = document.createElement('img'), b = document.createElement('b'), st = document.createElement('span');
+            pos.className = 'pos'; pos.textContent = Math.round(num(x.pos, 1, 1e9)) + '.º'; im.alt = ''; im.src = portrait(CHARS.find(c => c.id === x.chr) || CHARS[0]);
+            b.textContent = (okName(x.name) || 'Amigo') + (x.me === true ? ' (tu)' : ''); st.className = 'st'; st.textContent = rkTime(num(x.ms, 0, 36e5));
+            if (x.me === true) li.className = 'me'; li.append(pos, im, b, st); ol.append(li)
+          }
+        }
+        function openRank(i, from) { RK.lv = i; RK.from = from; $('rknick').value = MP.nick; show('rank'); renderRankLv() }
+        $('lvrank').onclick = () => { const n = LEVELS.findIndex(l => !(lvs[l.i] & 1)); openRank(Math.max(0, n < 0 ? LEVELS.length - 1 : n - 1), 'levels') };
+        $('overrank').onclick = () => openRank(S.lvl.i, 'over');
+        $('rkback').onclick = () => show(RK.from);
+        $('rkprev').onclick = () => { if (RK.lv) { RK.lv--; renderRankLv() } }; $('rknext').onclick = () => { if (RK.lv < LEVELS.length - 1) { RK.lv++; renderRankLv() } };
+        $('rkyes').onclick = async () => {
+          const v = clean($('rknick').value); if (!v) { $('rkmsg').textContent = 'Escreve primeiro uma alcunha.'; return }
+          if (isBad(v)) { $('rkmsg').textContent = BADMSG; return }
+          setNick(v); $('mnick').value = v; $('rkyes').disabled = true; $('rkmsg').textContent = 'A enviar os teus tempos…';
+          RK.id = RK.id || rkId();
+          try { for (const k of Object.keys(RK.times)) await rkSend(+k); await rkTop(RK.lv); RK.on = true; rkSave(); SFX.star(); renderRankLv() }
+          catch (e) { $('rkmsg').textContent = rkErr(e) }
+          $('rkyes').disabled = false
+        };
+        $('rkno').onclick = async () => {
+          $('rkno').disabled = true;
+          try { await rpc('delete_scores', { p_player: RK.id }); RK.on = false; RK.id = ''; rkSave(); $('rkmsg').textContent = 'Os teus tempos foram apagados do ranking.'; renderRankLv(true) }
+          catch (e) { $('rkmsg').textContent = 'Não foi possível apagar agora. Tenta mais tarde.' }
+          $('rkno').disabled = false
+        };
+        async function mpJoin(code, pub) {
           code = String(code).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
           if (code.length < 3) { mpMsg('O código precisa de pelo menos 3 letras ou números.'); return }
           if (!MP.room) return;
@@ -4027,22 +4257,23 @@
           try {
             if (MP.nr) { const o = MP.nr; MP.nr = null; await o.leave().catch(() => { }) }
             const nr = await MP.room.join('toca-' + code);
-            MP.nr = nr; MP.code = code; MP.rdy = false; mpMsg('');
-            nr.onPeers(onRoomPeers, () => { if (MP.nr === nr) { MP.nr = null; clearGhosts(); renderMulti(); mpMsg('A ligação à sala foi perdida. Entra outra vez.') } });
-            mpPres({ n: MP.nick, c: charId, rdy: false, r: null, d: 0, a: false, th: 0, go: null });
+            MP.nr = nr; MP.code = code; MP.rdy = false; MP.pub = !!pub; mpMsg('');
+            nr.onPeers(onRoomPeers, () => { if (MP.nr === nr) { MP.nr = null; MP.pub = false; clearGhosts(); renderMulti(); mpMsg('A ligação à sala foi perdida. Entra outra vez.') } });
+            mpPres({ n: MP.nick, c: charId, pub: MP.pub, rdy: false, r: null, d: 0, a: false, th: 0, go: null });
           } catch (e) { mpMsg('Não foi possível entrar na sala. Tenta outra vez daqui a pouco.') }
           $('mjoin').disabled = $('mnew').disabled = false; renderMulti();
         }
-        function mpLeave() { if (MP.nr) { const o = MP.nr; MP.nr = null; o.leave().catch(() => { }) } MP.rdy = false; clearGhosts(); renderMulti() }
+        function mpLeave() { if (MP.nr) { const o = MP.nr; MP.nr = null; o.leave().catch(() => { }) } MP.rdy = MP.pub = false; clearGhosts(); renderMulti() }
         function readyPeers() { return peersNow().filter(p => p.sameTab ? MP.rdy : p.presence?.rdy === true) }
         function renderMulti() {
           const inRoom = !!MP.nr;
           $('mtag').textContent = inRoom ? 'Sala ' + MP.code.toUpperCase() : MP.state === 'off' ? 'sem ligação' : '';
           $('mstat').textContent = MP.state === 'off' ? 'Agora não foi possível ligar ao servidor do jogo online. Verifica a Internet e tenta mais tarde. Podes sempre jogar sozinho!'
             : MP.state === 'wait' ? 'A ligar ao servidor…' : inRoom ? 'Estás na sala. Quando todos carregarem em "Estou pronto!", alguém começa a corrida. Todos caem pela mesma toca!'
-              : 'Escolhe um código de sala e diz-o aos teus amigos. Eles têm de abrir este jogo e escrever o mesmo código.';
-          $('mjoinbox').hidden = inRoom || MP.state !== 'lobby'; $('mroombox').hidden = !inRoom;
-          if (!inRoom) return;
+              : 'Escolhe um código de sala e diz-o aos teus amigos, ou entra numa sala pública da lista.';
+          $('mjoinbox').hidden = inRoom || MP.state !== 'lobby'; $('mroombox').hidden = !inRoom; lobbySync();
+          if (!inRoom) { renderRooms(); return }
+          $('mpubin').hidden = !(MP.pub || peersNow().some(p => p.presence?.pub === true));
           $('mcodeb').textContent = MP.code;
           const L = $('mlist'); L.textContent = '';
           const ps = peersNow().slice().sort((a, b) => (b.sameTab ? 1 : 0) - (a.sameTab ? 1 : 0));
@@ -4195,8 +4426,12 @@
         $('mback').onclick = () => show('menu');
         $('mjoin').onclick = () => mpJoin($('mcode').value);
         $('mcode').addEventListener('keydown', e => { if (e.key === 'Enter') mpJoin($('mcode').value) });
-        $('mnew').onclick = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < 4; i++)s += A[Math.floor(Math.random() * A.length)]; $('mcode').value = s; mpJoin(s) };
-        $('mnick').addEventListener('input', () => { const v = clean($('mnick').value); if (!v) return; MP.nick = v; try { localStorage.setItem('rv-nick', v) } catch (e) { } mpPres({ n: v }); if (MP.nr) renderMulti() });
+        $('mnew').onclick = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < 4; i++)s += A[Math.floor(Math.random() * A.length)]; $('mcode').value = s; mpJoin(s, $('mpub').checked) };
+        const BADMSG = 'Essa alcunha não pode ser usada. Escolhe outra!';
+        let nick0 = ''; $('mnick').addEventListener('focus', () => { nick0 = MP.nick });
+        $('mnick').addEventListener('input', () => { const v = okName($('mnick').value); if (v) setNick(v) });
+        $('mnick').addEventListener('change', () => { if (isBad(clean($('mnick').value))) { setNick(nick0 || MP.nick); $('mnick').value = MP.nick; mpMsg(BADMSG) } else mpMsg('') });
+        function setNick(v) { MP.nick = v; try { localStorage.setItem('rv-nick', v) } catch (e) { } mpPres({ n: v }); if (MP.nr) renderMulti() }
         $('mready').onclick = () => {
           MP.rdy = !MP.rdy;
           if (MP.rdy) for (const p of peersNow()) { const g = p.presence?.go; if (g && typeof g.id === 'string') MP.seen.add(g.id) } // sinais antigos não contam
@@ -4244,6 +4479,7 @@
           if (giftT > 0) { giftT -= dt; if (giftT <= 0 || mode === 'menu') $('giftpop').hidden = true }
           mpTick(dt);
           if (mode !== 'play') { if (mode === 'menu') th += dt * 0.25; thv = 0; return }
+          if (S.lvl) S.lt = (S.lt || 0) + dt; // tempo do nível, para o ranking
           if (S.mz) { mazeUpdate(dt); return }
           if (S.duo) { duoUpdate(dt, v); return }
 

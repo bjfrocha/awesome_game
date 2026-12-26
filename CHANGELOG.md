@@ -2,6 +2,12 @@
 
 As versões seguem o formato `maior.menor.correção`, explicado no [README](README.md#versões).
 
+## 1.3.0 (2026-12-26)
+
+- **Salas públicas:** quem cria uma sala online pode torná-la pública, e ela aparece numa lista onde qualquer pessoa pode entrar. Por omissão, as salas continuam privadas.
+- **Ranking por nível:** os 10 mais rápidos em cada nível. Só aparece quem escolher participar, e pode sair e apagar os seus tempos quando quiser.
+- **Filtro de palavrões:** alcunhas com palavrões não são aceites, nem aparecem aos outros jogadores.
+
 ## 1.2.0 (2026-12-26)
 
 - **Gráficos com mais detalhe:** paredes com relevo, musgo e fendas, metais e moedas que refletem a luz, personagens com contorno de luz, bigodes e olhos com brilho.
