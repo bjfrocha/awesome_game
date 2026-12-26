@@ -2053,7 +2053,7 @@
             <button class="link" id="tohelp">Como jogar</button>
             <button class="link" id="install" hidden>Instalar o jogo</button>
             <!-- versão do jogo: mudar aqui e no CHANGELOG.md -->
-            <small id="ver">Versão 1.3.0</small>
+            <small id="ver">Versão 1.4.0</small>
           </div>
         </div>
       </div>
@@ -2105,7 +2105,7 @@
             dar a volta pelas paredes e pelo teto. A saída está lá ao fundo.</p>
           <p><b>2 jogadores:</b> no mesmo computador, o Jogador 1 roda com A e D e anda com W e S; o Jogador 2 roda com
             ← → e anda com ↑ ↓. Podem empurrar-se! Num tablet, cada um arrasta o dedo no seu lado do ecrã.</p>
-          <p><b>Ranking:</b> cada nível tem a lista dos 10 mais rápidos. Só apareces se quiseres participar.</p>
+          <p><b>Ranking:</b> cada nível tem a lista dos 10 mais rápidos. Entras sozinho, com uma alcunha que podes mudar no ecrã do ranking. Também podes sair quando quiseres.</p>
           <p><b>Online:</b> tu e os teus amigos abrem o jogo, entram na mesma sala com o mesmo código e fazem uma
             corrida pela mesma toca. Também podes criar uma sala pública, ou entrar numa da lista. O mapa à direita mostra onde vai cada um. Ganha quem cair mais fundo!</p>
           <button class="big alt" id="helpback">Percebi!</button>
@@ -2130,16 +2130,17 @@
               id="rknext" aria-label="Nível seguinte">›</button></div>
           <p class="odds" id="rkmsg" role="status"></p>
           <ol class="mlist rank" id="rklist"></ol>
-          <div id="rkjoin">
-            <p>Queres aparecer aqui? O teu nome, a tua personagem e os teus melhores tempos ficam à vista de todos. Usa
-              uma alcunha, nunca o teu nome verdadeiro!</p>
+          <div id="rkin">
+            <p>Os teus melhores tempos entram aqui sozinhos, com a tua personagem e esta alcunha, à vista de todos. Nunca
+              uses o teu nome verdadeiro!</p>
             <label class="fld">A tua alcunha<input id="rknick" maxlength="14" autocomplete="off"
                 spellcheck="false"></label>
-            <button class="big" id="rkyes">Participar no ranking</button>
-          </div>
-          <div id="rkin" hidden>
-            <p>Participas como <b id="rkme"></b>. Os teus melhores tempos são enviados sozinhos.</p>
+            <button class="big" id="rkyes">Mudar alcunha</button>
             <button class="link" id="rkno" style="color:#5b3fa8">Sair do ranking e apagar os meus tempos</button>
+          </div>
+          <div id="rkjoin" hidden>
+            <p>Estás fora do ranking: os teus tempos não são enviados.</p>
+            <button class="big" id="rkre">Voltar ao ranking</button>
           </div>
           <button class="big alt" id="rkback">Voltar</button>
         </div>
@@ -4183,12 +4184,15 @@
 
         /* ================= ranking por nível (Supabase, ver supabase/ranking.sql) ================= */
         const RANK_REV = 1; // subir sempre que os níveis mudarem de desenho: os tempos antigos deixam de contar
-        const RK = { on: false, id: '', times: {}, lv: 0, from: 'levels', q: 0 };
+        const RK = { on: true, id: '', name: '', times: {}, sent: {}, lv: 0, from: 'levels', q: 0 };
         try {
-          RK.on = localStorage.getItem('rv-rank') === '1'; RK.id = localStorage.getItem('rv-pid') || '';
-          const o = JSON.parse(localStorage.getItem('rv-times-' + RANK_REV) || '{}'); for (const k in o) if (LEVELS[k] && o[k] > 0) RK.times[k] = Math.round(+o[k]);
+          RK.on = localStorage.getItem('rv-rankoff') !== '1'; RK.id = localStorage.getItem('rv-pid') || '';
+          // o nome escrito no modo Online só passa para o ranking se o jogador já participava com ele (versão 1.3.0)
+          RK.name = okName(localStorage.getItem('rv-rname')) || (localStorage.getItem('rv-rank') === '1' ? MP.nick || okName(localStorage.getItem('rv-nick')) : '');
+          for (const [n, d] of [['rv-times-', RK.times], ['rv-sent-', RK.sent]]) { const o = JSON.parse(localStorage.getItem(n + RANK_REV) || '{}'); for (const k in o) if (LEVELS[k] && o[k] > 0) d[k] = Math.round(+o[k]) }
         } catch (e) { }
-        const rkSave = () => { try { localStorage.setItem('rv-rank', RK.on ? '1' : '0'); if (RK.on) localStorage.setItem('rv-pid', RK.id); else localStorage.removeItem('rv-pid'); localStorage.setItem('rv-times-' + RANK_REV, JSON.stringify(RK.times)) } catch (e) { } };
+        if (!RK.name) RK.name = 'Jogador ' + (1000 + Math.floor(Math.random() * 9000));
+        const rkSave = () => { try { localStorage.setItem('rv-rankoff', RK.on ? '0' : '1'); localStorage.setItem('rv-rname', RK.name); if (RK.id) localStorage.setItem('rv-pid', RK.id); else localStorage.removeItem('rv-pid'); localStorage.setItem('rv-times-' + RANK_REV, JSON.stringify(RK.times)); localStorage.setItem('rv-sent-' + RANK_REV, JSON.stringify(RK.sent)) } catch (e) { } };
         const rkTime = ms => { const s = ms / 1000, m = Math.floor(s / 60); return m ? m + ' min ' + (s - m * 60).toFixed(1).replace('.', ',').padStart(4, '0') + ' s' : s.toFixed(1).replace('.', ',') + ' s' };
         const rkId = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join('') };
         async function rpc(fn, body) {
@@ -4199,8 +4203,13 @@
             const x = await q.text(); return x ? JSON.parse(x) : null
           } finally { clearTimeout(k) }
         }
-        const rkSend = i => rpc('submit_score', { p_player: RK.id, p_rev: RANK_REV, p_level: i + 1, p_name: MP.nick, p_chr: charId, p_ms: RK.times[i] });
-        const rkTop = i => rpc('top_scores', { p_rev: RANK_REV, p_level: i + 1, p_player: RK.on ? RK.id : null });
+        async function rkSend(i) {
+          if (!RK.id) { RK.id = rkId(); rkSave() }
+          const ms = RK.times[i]; await rpc('submit_score', { p_player: RK.id, p_rev: RANK_REV, p_level: i + 1, p_name: RK.name, p_chr: charId, p_ms: ms }); RK.sent[i] = ms; rkSave()
+        }
+        // envia os tempos que ainda não chegaram ao ranking (por exemplo, feitos sem internet); um tempo recusado não trava os outros
+        async function rkSync() { for (const k of Object.keys(RK.times)) if (RK.on && RK.sent[k] !== RK.times[k]) try { await rkSend(+k) } catch (e) { if (e.status !== 400) throw e } }
+        const rkTop = i => rpc('top_scores', { p_rev: RANK_REV, p_level: i + 1, p_player: RK.on && RK.id ? RK.id : null });
         const rkErr = e => e.status === 404 ? 'O ranking ainda não está disponível.' : 'Não foi possível ligar ao ranking. Tenta mais tarde.';
         async function rankAfter(win) { // no fim de um nível
           const el = $('rkline'); el.textContent = ''; if (!win) return;
@@ -4209,16 +4218,16 @@
           const txt = 'Tempo: ' + rkTime(ms) + (rec ? ' · o teu melhor!' : ' · o teu melhor: ' + rkTime(old)); el.textContent = txt;
           if (!RK.on) return;
           try {
-            await rkSend(i); const me = (await rkTop(i) || []).find(x => x.me === true);
+            await rkSync(); const me = (await rkTop(i) || []).find(x => x.me === true);
             if (S === st && me) el.textContent = txt + ' · ' + Math.round(num(me.pos, 1, 1e9)) + '.º no ranking'
           } catch (e) { if (S === st) el.textContent = txt + ' · ' + rkErr(e) }
         }
         async function renderRankLv(keep) {
           const i = RK.lv, l = LEVELS[i], q = ++RK.q, ol = $('rklist');
           $('rkname').textContent = 'Nível ' + (i + 1); $('rkprev').disabled = !i; $('rknext').disabled = i === LEVELS.length - 1;
-          $('rkjoin').hidden = RK.on; $('rkin').hidden = !RK.on; $('rkme').textContent = MP.nick;
+          $('rkjoin').hidden = RK.on; $('rkin').hidden = !RK.on;
           ol.textContent = ''; if (!keep) $('rkmsg').textContent = 'A carregar…';
-          let L; try { L = await rkTop(i) } catch (e) { if (q === RK.q) $('rkmsg').textContent = rkErr(e); return }
+          let L; try { await rkSync().catch(() => { }); if (q !== RK.q) return; L = await rkTop(i) } catch (e) { if (q === RK.q) $('rkmsg').textContent = rkErr(e); return }
           if (q !== RK.q) return; // já mudou de nível
           L = Array.isArray(L) ? L.slice(0, 11) : [];
           if (!keep || L.length) $('rkmsg').textContent = L.length ? (l.rows ? 'Túnel labirinto' : l.maze ? 'Labirinto' : 'Queda de ' + l.len + ' m') + ' · os mais rápidos' : 'Ainda ninguém tem tempo neste nível. Sê o primeiro!';
@@ -4229,7 +4238,7 @@
             if (x.me === true) li.className = 'me'; li.append(pos, im, b, st); ol.append(li)
           }
         }
-        function openRank(i, from) { RK.lv = i; RK.from = from; $('rknick').value = MP.nick; show('rank'); renderRankLv() }
+        function openRank(i, from) { RK.lv = i; RK.from = from; $('rknick').value = RK.name; show('rank'); renderRankLv() }
         $('lvrank').onclick = () => { const n = LEVELS.findIndex(l => !(lvs[l.i] & 1)); openRank(Math.max(0, n < 0 ? LEVELS.length - 1 : n - 1), 'levels') };
         $('overrank').onclick = () => openRank(S.lvl.i, 'over');
         $('rkback').onclick = () => show(RK.from);
@@ -4237,16 +4246,16 @@
         $('rkyes').onclick = async () => {
           const v = clean($('rknick').value); if (!v) { $('rkmsg').textContent = 'Escreve primeiro uma alcunha.'; return }
           if (isBad(v)) { $('rkmsg').textContent = BADMSG; return }
-          setNick(v); $('mnick').value = v; $('rkyes').disabled = true; $('rkmsg').textContent = 'A enviar os teus tempos…';
-          RK.id = RK.id || rkId();
-          try { for (const k of Object.keys(RK.times)) await rkSend(+k); await rkTop(RK.lv); RK.on = true; rkSave(); SFX.star(); renderRankLv() }
-          catch (e) { $('rkmsg').textContent = rkErr(e) }
+          const old = RK.name; RK.name = v; $('rkyes').disabled = true;
+          try { const k = Object.keys(RK.sent)[0]; if (k !== undefined) await rkSend(+k); rkSave(); SFX.star(); await renderRankLv(); $('rkmsg').textContent = 'Agora chamas-te ' + v + '.' } // enviar um tempo muda o nome em todos
+          catch (e) { RK.name = old; $('rkmsg').textContent = rkErr(e) }
           $('rkyes').disabled = false
         };
+        $('rkre').onclick = () => { RK.on = true; rkSave(); renderRankLv() };
         $('rkno').onclick = async () => {
           $('rkno').disabled = true;
-          try { await rpc('delete_scores', { p_player: RK.id }); RK.on = false; RK.id = ''; rkSave(); $('rkmsg').textContent = 'Os teus tempos foram apagados do ranking.'; renderRankLv(true) }
-          catch (e) { $('rkmsg').textContent = 'Não foi possível apagar agora. Tenta mais tarde.' }
+          try { RK.on = false; if (RK.id) await rpc('delete_scores', { p_player: RK.id }); RK.id = ''; RK.sent = {}; rkSave(); $('rkmsg').textContent = 'Os teus tempos foram apagados do ranking.'; renderRankLv(true) }
+          catch (e) { RK.on = true; $('rkmsg').textContent = 'Não foi possível apagar agora. Tenta mais tarde.' }
           $('rkno').disabled = false
         };
         async function mpJoin(code, pub) {

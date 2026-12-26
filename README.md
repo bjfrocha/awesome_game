@@ -31,7 +31,7 @@ Depois de instalado, joga-se sem Internet, menos o modo Online. Para se poder in
 
 ### Ranking por nível
 
-Cada nível tem a lista dos 10 mais rápidos. Só aparece quem carregar em "Participar no ranking", e pode sair e apagar os seus tempos quando quiser.
+Cada nível tem a lista dos 10 mais rápidos. Os tempos entram sozinhos, com uma alcunha neutra ("Jogador 1234") que se pode mudar no ecrã do ranking. Quem não quiser aparecer pode sair e apagar os seus tempos.
 
 ## O que há no jogo
 
@@ -52,7 +52,7 @@ O progresso (moedas, personagens, metas, níveis) fica guardado só no navegador
 
 No modo **Online**, o nome escrito, a personagem e a posição na corrida são enviados aos outros jogadores da sala através do [Supabase](https://supabase.com/). Esses dados não são guardados em nenhuma base de dados. Quem souber ou adivinhar o código pode entrar na sala e ver os nomes, por isso é melhor usar uma alcunha em vez do nome verdadeiro. Numa **sala pública**, a alcunha de quem a criou aparece na lista, à vista de todos, e podem entrar desconhecidos. As salas são privadas, a não ser que quem as cria escolha o contrário.
 
-O **ranking** é a exceção: para quem escolhe participar, a alcunha, a personagem e o melhor tempo em cada nível ficam guardados numa base de dados no Supabase, à vista de todos, com um identificador aleatório que só o navegador do jogador conhece. O botão "Sair do ranking" apaga tudo. Quem limpar os dados do navegador antes disso perde esse identificador, e só quem gere o jogo pode então apagar os tempos.
+O **ranking** é a exceção: a participação é automática, e a alcunha, a personagem e o melhor tempo em cada nível ficam guardados numa base de dados no Supabase, à vista de todos, com um identificador aleatório que só o navegador do jogador conhece. A alcunha começa por ser neutra, e o nome escrito no modo Online não é usado no ranking. O botão "Sair do ranking" apaga tudo e para os envios. Quem limpar os dados do navegador antes disso perde esse identificador, e só quem gere o jogo pode então apagar os tempos.
 
 Quando o jogo está aberto no Claude, as salas usam o serviço do próprio Claude em vez do Supabase.
 

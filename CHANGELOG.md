@@ -2,6 +2,11 @@
 
 As versões seguem o formato `maior.menor.correção`, explicado no [README](README.md#versões).
 
+## 1.4.0 (2026-12-26)
+
+- **Ranking automático:** os melhores tempos entram no ranking sozinhos, com uma alcunha neutra ("Jogador 1234") que se pode mudar no ecrã do ranking. Continua a ser possível sair e apagar os tempos.
+- Os tempos feitos sem internet são enviados mais tarde.
+
 ## 1.3.0 (2026-12-26)
 
 - **Salas públicas:** quem cria uma sala online pode torná-la pública, e ela aparece numa lista onde qualquer pessoa pode entrar. Por omissão, as salas continuam privadas.
