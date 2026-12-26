@@ -553,6 +553,11 @@
       box-shadow: 0 4px 0 #0b454d
     }
 
+    .lv.tn {
+      background: #a03274;
+      box-shadow: 0 4px 0 #651c48
+    }
+
     .lv svg {
       width: 15px;
       height: 15px;
@@ -1963,7 +1968,7 @@
             <button class="link" id="tohelp">Como jogar</button>
             <button class="link" id="install" hidden>Instalar o jogo</button>
             <!-- versão do jogo: mudar aqui e no CHANGELOG.md -->
-            <small id="ver">Versão 1.0.0</small>
+            <small id="ver">Versão 1.1.0</small>
           </div>
         </div>
       </div>
@@ -2007,10 +2012,12 @@
             nata…), <b>Fundo do mar</b> (peixes, polvos, golfinhos…), <b>Espaço</b> (astronautas, extraterrestres,
             robôs…) e <b>Dinossauros</b> (T-rex, tricerátopo, pterodáctilo…). A toca muda conforme o amigo que
             escolheres! Os repetidos dão estrelas para as Habilidades. Cumpre as Metas para ganhar prémios.</p>
-          <p><b>Níveis:</b> são 50, uma queda e um labirinto à vez. Passa um para abrir o seguinte e tenta ganhar as 3
-            estrelas de cada! No labirinto andas com as setas (ou W, A, S e D), ou arrastas o dedo para onde queres ir. Na
+          <p><b>Níveis:</b> são 75: uma queda, um labirinto e um túnel labirinto à vez. Passa um para abrir o seguinte e tenta ganhar as 3
+            estrelas de cada! Nos labirintos andas com as setas (ou W, A, S e D), ou arrastas o dedo para onde queres ir. Na
             Floresta, uma seta dourada aponta para a saída; depois, é contigo! Tens 3 corações: espera que as
             serras se escondam no chão antes de passar. O gelo escorrega e os cristais congelam-te.</p>
+          <p><b>Túnel labirinto:</b> é um labirinto à volta da toca toda! Andas para a frente e para trás, e também podes
+            dar a volta pelas paredes e pelo teto. A saída está lá ao fundo.</p>
           <p><b>2 jogadores:</b> no mesmo computador, o Jogador 1 roda com A e D e anda com W e S; o Jogador 2 roda com
             ← → e anda com ↑ ↓. Podem empurrar-se! Num tablet, cada um arrasta o dedo no seu lado do ecrã.</p>
           <p><b>Online:</b> tu e os teus amigos abrem o jogo, entram na mesma sala com o mesmo código e fazem uma
@@ -2022,8 +2029,8 @@
       <div class="ov" id="levels" hidden>
         <div class="card wide">
           <h2>Níveis</h2>
-          <p>Chega à argola dourada para abrir o nível seguinte. Há quedas e, pelo meio, <b>labirintos</b> (com o
-            desenho de labirinto). Cada nível tem 3 estrelas para ganhar!</p>
+          <p>Chega à argola dourada para abrir o nível seguinte. Há quedas,
+            <b>labirintos</b> e <b>túneis labirinto</b>, à vez. Cada nível tem 3 estrelas para ganhar!</p>
           <div id="lvlist"></div>
           <button class="big alt" id="lvback">Voltar</button>
         </div>
@@ -2269,8 +2276,12 @@
         let best = 0, muted = false, musicOff = false, bank = 0, stars = 0, owned = ['raposa'], charId = 'raposa', upg = { mag: 0, gold: 0, shield: 0, heart: 0 }, goals = {}, tickets = 0, lvs = [];
         const CH = () => CHARS.find(c => c.id === charId) || CHARS[0];
         // por nível: 1 = chegou ao fim, 2 = sem perder corações, 4 = moedas pedidas
-        const cleanLvs = a => Array.isArray(a) ? a.slice(0, 50).map(x => x & 7) : [];
-        const oldLvs = a => cleanLvs(a).slice(0, 25).flatMap(x => [x, 0]); // versão sem labirintos: os 25 níveis eram só quedas
+        const cleanLvs = a => Array.isArray(a) ? a.slice(0, 75).map(x => x & 7) : [];
+        // progresso guardado por versões antigas: 50 níveis (queda, labirinto) ou 25 (só quedas) → 75 (queda, labirinto, túnel)
+        const oldLvs = (two, one) => {
+          if (!Array.isArray(two)) return cleanLvs(one).slice(0, 25).flatMap(x => [x, 0, 0]);
+          const a = cleanLvs(two).slice(0, 50), o = []; for (let i = 0; i < a.length; i += 2) o.push(a[i], a[i + 1] || 0, 0); return o
+        };
         function load() {
           try {
             best = +localStorage.getItem('rv4-best') || 0; muted = localStorage.getItem('rv-mute') === '1'; musicOff = localStorage.getItem('rv-music') === '0';
@@ -2281,8 +2292,8 @@
             const gg = JSON.parse(localStorage.getItem('rv-goals') || 'null'); if (gg && typeof gg === 'object') goals = gg;
             tickets = +localStorage.getItem('rv-tickets') || 0;
             charId = localStorage.getItem('rv-char') || 'raposa';
-            const l2 = JSON.parse(localStorage.getItem('rv-levels2') || 'null');
-            lvs = l2 ? cleanLvs(l2) : oldLvs(JSON.parse(localStorage.getItem('rv-levels') || 'null'));
+            const saved = k => JSON.parse(localStorage.getItem(k) || 'null'), l3 = saved('rv-levels3');
+            lvs = l3 ? cleanLvs(l3) : oldLvs(saved('rv-levels2'), saved('rv-levels'));
           } catch (e) { }
         }
         function save() {
@@ -2291,7 +2302,7 @@
             localStorage.setItem('rv-bank', bank); localStorage.setItem('rv-stars', stars);
             localStorage.setItem('rv-owned', JSON.stringify(owned)); localStorage.setItem('rv-char', charId); localStorage.setItem('rv-upg', JSON.stringify(upg));
             localStorage.setItem('rv-goals', JSON.stringify(goals)); localStorage.setItem('rv-tickets', tickets);
-            localStorage.setItem('rv-levels2', JSON.stringify(lvs));
+            localStorage.setItem('rv-levels3', JSON.stringify(lvs));
           } catch (e) { }
         }
 
@@ -3179,69 +3190,88 @@
         const CELL = 2.8, WALLW = .4, mcam = new T3.PerspectiveCamera(45, 1, .1, 200);
         const SAWT = 3.4; // segundos entre subidas de cada serra
         function buildMaze(l) { // sempre igual para o mesmo nível
-          const n = l.maze, rg = mulberry(l.seed), ri = k => Math.floor(rg() * k), at = (x, y) => y * n + x;
-          const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], open = Array.from({ length: n * n }, () => [0, 0, 0, 0]);
-          const cut = (x, y, d) => { open[at(x, y)][d] = 1; open[at(x + DX[d], y + DY[d])][(d + 2) % 4] = 1 };
-          const inside = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
-          const seen = new Set([at(0, n - 1)]), st = [[0, n - 1]];
+          const n = l.maze, ny = l.rows || n, tun = !!l.rows, RT = n * CELL / TAU, rg = mulberry(l.seed), ri = k => Math.floor(rg() * k), at = (x, y) => y * n + x;
+          const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], open = Array.from({ length: n * ny }, () => [0, 0, 0, 0]);
+          const step = (x, y, d) => [tun ? (x + DX[d] + n) % n : x + DX[d], y + DY[d]]; // casa ao lado; no túnel dá a volta
+          const cut = (x, y, d) => { open[at(x, y)][d] = 1; open[at(...step(x, y, d))][(d + 2) % 4] = 1 };
+          const inside = (x, y) => x >= 0 && y >= 0 && x < n && y < ny;
+          const seen = new Set([at(0, ny - 1)]), st = [[0, ny - 1]];
           while (st.length) {
             const si = rg() < .3 ? ri(st.length) : st.length - 1, [x, y] = st[si], ds = // às vezes ramifica noutro sítio: mais becos sem saída
-              [0, 1, 2, 3].filter(d => inside(x + DX[d], y + DY[d]) && !seen.has(at(x + DX[d], y + DY[d])));
+              [0, 1, 2, 3].filter(d => inside(...step(x, y, d)) && !seen.has(at(...step(x, y, d))));
             if (!ds.length) { st.splice(si, 1); continue }
-            const d = ds[ri(ds.length)]; cut(x, y, d); st.push([x + DX[d], y + DY[d]]); seen.add(at(x + DX[d], y + DY[d]))
+            const d = ds[ri(ds.length)]; cut(x, y, d); st.push(step(x, y, d)); seen.add(at(...step(x, y, d)))
           }
-          const dist = Array(n * n).fill(-1), q = [[0, n - 1]]; dist[at(0, n - 1)] = 0; let far = q[0];
-          for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; if (dist[at(x, y)] > dist[at(...far)]) far = q[i]; for (let d = 0; d < 4; d++) if (open[at(x, y)][d]) { const a = x + DX[d], b = y + DY[d]; if (dist[at(a, b)] < 0) { dist[at(a, b)] = dist[at(x, y)] + 1; q.push([a, b]) } } }
-          const px = v => (v - (n - 1) / 2) * CELL, sc = new T3.Scene(), z = ZONES[l.zone], own = [];
+          const dist = Array(n * ny).fill(-1), q = [[0, ny - 1]]; dist[at(0, ny - 1)] = 0; let far = q[0];
+          for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; if (dist[at(x, y)] > dist[at(...far)]) far = q[i]; for (let d = 0; d < 4; d++) if (open[at(x, y)][d]) { const [a, b] = step(x, y, d); if (dist[at(a, b)] < 0) { dist[at(a, b)] = dist[at(x, y)] + 1; q.push([a, b]) } } }
+          if (tun) { // a saída fica ao fundo do túnel, sempre num beco, para não tapar o caminho até às moedas
+            const L = q.filter(([x, y]) => y < 3 && open[at(x, y)].filter(Boolean).length === 1).sort((a, b) => dist[at(...b)] - dist[at(...a)]); if (L.length) far = L[0]
+          }
+          const px = v => (v - (n - 1) / 2) * CELL, py = v => (v - (ny - 1) / 2) * CELL, wd = tun ? d => d - n * CELL * Math.round(d / (n * CELL)) : d => d; // wd: diferença mais curta à volta do túnel
+          const sc = new T3.Scene(), rt = new T3.Group(); sc.add(rt);
+          // põe um objeto no chão: no plano, ou na parede do túnel com o "cima" virado para o centro
+          const put = (g, x, y) => { if (!tun) { g.position.set(x, 0, y); if (!g.parent) rt.add(g); return g } let h = g.parent; if (!h) { h = new T3.Group(); h.add(g); rt.add(h) } h.rotation.z = x / RT; g.position.set(0, -RT, y); return g };
+          // placa no chão: no túnel vai aos bocados, para acompanhar a curva
+          const slab = (g, m, w, dp, up) => { if (!tun) { mk(G.box, m, 0, up, 0, w, .02, dp, g); return } const c = new T3.Group(); c.position.y = RT; g.add(c); for (let i = 0; i < 4; i++) { const p = new T3.Group(); p.rotation.z = (i - 1.5) * w / 4 / RT; c.add(p); mk(G.box, m, 0, -RT + up + .03, 0, w / 4, .02, dp, p) } };
+          const z = ZONES[l.zone], own = [];
           sc.background = new T3.Color(z.fog); sc.add(new T3.HemisphereLight(0xffffff, 0x6a5a8a, .8));
           const sun = new T3.DirectionalLight(0xffffff, .6); sun.position.set(-5, 10, 4); sc.add(sun);
           // paredes: [centro x, centro z, meia largura, meia profundidade]
           const walls = [], L2 = (CELL + WALLW) / 2, h = WALLW / 2;
-          for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-            if (!open[at(x, y)][0]) walls.push([px(x) + CELL / 2, px(y), h, L2]); if (!open[at(x, y)][1]) walls.push([px(x), px(y) + CELL / 2, L2, h]);
-            if (!x) walls.push([px(0) - CELL / 2, px(y), h, L2]); if (!y) walls.push([px(x), px(0) - CELL / 2, L2, h]);
+          for (let y = 0; y < ny; y++) for (let x = 0; x < n; x++) {
+            if (!open[at(x, y)][0]) walls.push([px(x) + CELL / 2, py(y), h, L2]); if (!open[at(x, y)][1]) walls.push([px(x), py(y) + CELL / 2, L2, h]);
+            if (!x && !tun) walls.push([px(0) - CELL / 2, py(y), h, L2]); if (!y) walls.push([px(x), py(0) - CELL / 2, L2, h]);
           }
-          const tx = (TEX[l.theme] || wallTex).clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = T3.RepeatWrapping; tx.offset.set(0, 0); tx.repeat.set(n / 3, n / 3);
+          const tx = (TEX[l.theme] || wallTex).clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = T3.RepeatWrapping; tx.offset.set(0, 0); tx.repeat.set(tun ? Math.round(n / 3) : n / 3, tun ? (ny * CELL + 16) / CELL / 3 : n / 3);
           const fm = new T3.MeshLambertMaterial({ map: tx, color: new T3.Color(z.wall).lerp(new T3.Color('#ffffff'), .15) }), wm = new T3.MeshLambertMaterial({ color: z.plate }), tm = new T3.MeshLambertMaterial({ color: new T3.Color(z.ring), emissive: new T3.Color(z.ring).multiplyScalar(.25) });
-          const fg = new T3.PlaneGeometry(n * CELL, n * CELL), fl = new T3.Mesh(fg, fm); fl.rotation.x = -PI / 2; sc.add(fl);
-          const im = new T3.InstancedMesh(G.box, [wm, wm, tm, wm, wm, wm], walls.length), M4 = new T3.Matrix4();
-          walls.forEach(([x, y, a, b], i) => { M4.makeScale(a * 2, 1.2 + (i % 7) * .002, b * 2); M4.setPosition(x, .6, y); im.setMatrixAt(i, M4) }); im.frustumCulled = false; sc.add(im);
+          const fg = tun ? new T3.CylinderGeometry(RT, RT, ny * CELL + 16, 64, 1, true) : new T3.PlaneGeometry(n * CELL, n * CELL), fl = new T3.Mesh(fg, fm); fl.rotation.x = -PI / 2; rt.add(fl);
+          if (tun) { fm.side = T3.BackSide; fl.position.z = 6; sc.fog = new T3.Fog(z.fog, 12, 58) }
+          const M4 = new T3.Matrix4(), RZ = new T3.Matrix4(), ms = [];
+          walls.forEach(([x, y, a, b], i) => {
+            const k = tun && a > b ? 4 : 1, w = a * 2 / k; // no túnel, as paredes à volta são curvas
+            for (let j = 0; j < k; j++) {
+              M4.makeScale(w * (k > 1 ? 1.02 : 1), (tun ? .85 : 1.2) + (i % 7) * .002, b * 2); const u = x + (j - (k - 1) / 2) * w;
+              if (tun) { M4.setPosition(0, .37 - RT, y); M4.premultiply(RZ.makeRotationZ(u / RT)) } else M4.setPosition(u, .6, y);
+              ms.push(M4.clone())
+            }
+          });
+          const im = new T3.InstancedMesh(G.box, [wm, wm, tm, wm, wm, wm], ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.frustumCulled = false; rt.add(im);
           own.push(tx, fm, wm, tm, fg, im);
           // moedas em casas ao acaso, muitas fora do caminho mais curto
-          const cells = []; for (let i = 0; i < n * n; i++) if (dist[i] > 0 && i !== at(...far)) cells.push(i);
-          const coins = []; for (let k = Math.round(n * n * .18); k > 0; k--) { const c = cells.splice(ri(cells.length), 1)[0], g = ITEM.a(); g.position.set(px(c % n), .8, px(Math.floor(c / n))); g.scale.setScalar(1.5); sc.add(g); coins.push(g) }
-          const exit = new T3.Group(); exit.position.set(px(far[0]), 0, px(far[1])); sc.add(exit);
+          const cells = []; for (let i = 0; i < n * ny; i++) if (dist[i] > 0 && i !== at(...far)) cells.push(i);
+          const coins = []; for (let k = Math.round(n * ny * .18); k > 0; k--) { const c = cells.splice(ri(cells.length), 1)[0], g = ITEM.a(), x = px(c % n), y = py(Math.floor(c / n)); g.position.y = .8; g.scale.setScalar(1.5); coins.push({ x, y, spin: g.userData.spin, g: put(new T3.Group().add(g), x, y) }) }
+          const ex = px(far[0]), ey = py(far[1]), exit = put(new T3.Group(), ex, ey);
           const rgm = new T3.TorusGeometry(.95, .15, 10, 36), ring = new T3.Mesh(rgm, bmat('#ffd23f')); own.push(rgm); ring.position.y = 1.15; exit.add(ring); const gl = glow('#ffd84a', 4, .8); gl.position.y = 1.1; exit.add(gl);
-          const me = new T3.Group(), body = buildChar(CH()); body.scale.setScalar(.8); me.add(body); sc.add(me);
-          const sh = new T3.Mesh(blob.geometry, blob.material); sh.rotation.x = -PI / 2; sh.position.y = .03; sh.scale.setScalar(.7); me.add(sh);
+          const me = new T3.Group(), body = buildChar(CH()); body.scale.setScalar(.8); me.add(body); put(me, px(0), py(ny - 1));
+          const sh = new T3.Mesh(blob.geometry, blob.material); sh.rotation.x = -PI / 2; sh.position.y = tun ? .1 : .03; sh.scale.setScalar(.7); me.add(sh);
           const arrow = new T3.Group(); mk(G.cone, bmat('#ffd23f'), 0, .12, -1.25, .24, .5, .1, arrow).rotation.x = -PI / 2; if (l.hint) me.add(arrow); // só o primeiro tema tem seta
-          const steps = dist[at(...far)], x = px(0), y = px(n - 1);
+          const steps = dist[at(...far)], x = px(0), y = py(ny - 1);
           // perigos: metade fica no caminho até à saída, o resto espalhado; nunca ao pé da entrada, da saída ou uns dos outros
-          const way = new Set(); for (let c = at(...far); dist[c] > 0;) { way.add(c); const o = open[c], X = c % n, Y = Math.floor(c / n), d = [0, 1, 2, 3].find(d => o[d] && dist[at(X + DX[d], Y + DY[d])] === dist[c] - 1); c = at(X + DX[d], Y + DY[d]) }
-          const used = [at(0, n - 1), at(...far)], saws = [], ices = [], many = 3 + (l.i >> 2), slot = mat('#1a1420');
-          const near = c => used.some(u => Math.abs(u % n - c % n) + Math.abs(Math.floor(u / n) - Math.floor(c / n)) < 2);
-          const place = (ok, put) => {
+          const way = new Set(); for (let c = at(...far); dist[c] > 0;) { way.add(c); const o = open[c], X = c % n, Y = Math.floor(c / n), d = [0, 1, 2, 3].find(d => o[d] && dist[at(...step(X, Y, d))] === dist[c] - 1); c = at(...step(X, Y, d)) }
+          const used = [at(0, ny - 1), at(...far)], saws = [], ices = [], many = 3 + (l.f >> 1), slot = mat('#1a1420');
+          const near = c => used.some(u => Math.abs(wd((u % n - c % n) * CELL)) / CELL + Math.abs(Math.floor(u / n) - Math.floor(c / n)) < 1.9);
+          const place = (ok, add) => {
             let k = many; const L = cells.filter(ok).map(c => [rg(), c]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
-            for (const [on, lim] of [[true, many >> 1], [false, 0]]) for (const c of L) if (k > lim && way.has(c) === on && !near(c)) { used.push(c); put(c, px(c % n), px(Math.floor(c / n))); k-- }
+            for (const [on, lim] of [[true, many >> 1], [false, 0]]) for (const c of L) if (k > lim && way.has(c) === on && !near(c)) { used.push(c); add(c, px(c % n), py(Math.floor(c / n))); k-- }
           };
           const straight = c => { const o = open[c]; return o[0] && o[2] && !o[1] && !o[3] ? 'x' : o[1] && o[3] && !o[0] && !o[2] ? 'y' : '' };
           place(c => straight(c), (c, sx, sy) => { // sobe do chão, varre o corredor e volta a esconder-se
-            const g = new T3.Group(), ax = straight(c) === 'x' ? 'y' : 'x'; g.position.set(sx, 0, sy); sc.add(g);
-            const rail = mk(G.box, slot, 0, .02, 0, ax === 'x' ? CELL - WALLW : 1.3, .02, ax === 'x' ? 1.3 : CELL - WALLW, g); rail.receiveShadow = false;
+            const g = put(new T3.Group(), sx, sy), ax = straight(c) === 'x' ? 'y' : 'x';
+            slab(g, slot, ax === 'x' ? CELL - WALLW : 1.3, ax === 'x' ? 1.3 : CELL - WALLW, .02);
             const b = new T3.Group(); g.add(b); mk(G.cyl, METAL, 0, 0, 0, .5, .1, .5, b); mk(G.cyl, mat('#e53950', { emissive: '#500010' }), 0, .07, 0, .2, .08, .2, b);
             for (let i = 0; i < 10; i++) { const a = i * TAU / 10, h = new T3.Group(); h.rotation.y = a; b.add(h); mk(G.cone, METAL, .54, 0, 0, .12, .26, .05, h).rotation.z = -PI / 2 }
-            saws.push({ g, b, ax, x: sx, y: sy, ph: rg() * SAWT, up: 0, off: 0 })
+            saws.push({ c, b, ax, x: sx, y: sy, ph: rg() * SAWT, up: 0, off: 0 })
           });
           place(() => true, (c, sx, sy) => { // chão escorregadio com cristais de um dos lados
-            const g = new T3.Group(); g.position.set(sx, 0, sy); sc.add(g);
-            mk(G.box, mat('#4aa8dc', { transparent: true, opacity: .75, emissive: '#0c3a58' }), 0, .03, 0, CELL - WALLW, .02, CELL - WALLW, g);
+            const g = put(new T3.Group(), sx, sy);
+            slab(g, mat('#4aa8dc', { transparent: true, opacity: .75, emissive: '#0c3a58' }), CELL - WALLW, CELL - WALLW, .03);
             const wall = [0, 1, 2, 3].filter(d => !open[c][d]), d = wall.length ? wall[ri(wall.length)] : ri(4), kx = DX[d] * .72, ky = DY[d] * .72, im = mat('#e8faff', { emissive: '#3a6a88' });
             for (let i = 0; i < 5; i++) mk(G.oct, im, kx + (rg() - .5) * .5, .35, ky + (rg() - .5) * .5, .2, .55 + rg() * .4, .2, g).rotation.z = (rg() - .5) * .6;
             const gl = glow('#9fe4ff', 1.5, .25); gl.position.set(kx, .5, ky); g.add(gl); ices.push({ x: sx, y: sy, kx: sx + kx, ky: sy + ky, cd: 0 })
           });
-          const extra = saws.filter(o => way.has(at(Math.round(o.x / CELL + (n - 1) / 2), Math.round(o.y / CELL + (n - 1) / 2)))).length * 2 + ices.length;
+          const extra = saws.filter(o => way.has(o.c)).length * 2 + ices.length;
           const bub = mk(G.sph, bmat('#4fb3ff', { transparent: true, opacity: .25, depthWrite: false }), 0, .6, 0, .95, .95, .95, me);
-          return { sc, own, walls, coins, exit, ring, me, body, arrow, x, y, cx: x, cy: y, jx: 0, jy: 0, time: 0, need: Math.ceil(coins.length * .6), limit: Math.ceil((steps * CELL / 6 * 1.9 + 8 + extra) / 5) * 5, n, open, dist, far, saws, ices, bub, vx: 0, vy: 0 };
+          return { sc, rt, tun, RT, wd, put, own, walls, coins, ex, ey, ring, me, body, arrow, x, y, cx: x, cy: y, jx: 0, jy: 0, time: 0, need: Math.ceil(coins.length * .6), limit: Math.ceil((steps * CELL / 6 * 1.9 + 8 + extra) / 5) * 5, n, open, dist, far, saws, ices, bub, vx: 0, vy: 0 };
         }
         function mazeUpdate(dt) {
           const z = S.mz; z.time += dt;
@@ -3249,7 +3279,7 @@
           if (!dx && !dy) { dx = z.jx; dy = z.jy }
           const l = Math.hypot(dx, dy), cold = CH().pow === 'ice'; z.go = l > 0;
           frozen = Math.max(0, frozen - dt); S.inv = Math.max(0, S.inv - dt); S.shake = Math.max(0, S.shake - dt);
-          const slip = !cold && z.ices.some(o => Math.max(Math.abs(o.x - z.x), Math.abs(o.y - z.y)) < (CELL - WALLW) / 2);
+          const slip = !cold && z.ices.some(o => Math.max(Math.abs(z.wd(o.x - z.x)), Math.abs(o.y - z.y)) < (CELL - WALLW) / 2);
           const v = l ? 6 * (hasPow('quick') ? 1.3 : 1) * (frozen > 0 ? .5 : 1) / l : 0, grip = slip ? Math.min(1, dt * 2.2) : 1; // no gelo demora a travar e a virar
           z.vx += (dx * v - z.vx) * grip; z.vy += (dy * v - z.vy) * grip;
           if (l || slip) {
@@ -3257,42 +3287,45 @@
             if (l) z.body.rotation.y += wrap(Math.atan2(-dx, -dy) - z.body.rotation.y) * Math.min(1, dt * 14);
             const rad = .62; // empurra para fora das paredes; nos cantos escorrega
             for (const [wx, wy, a, b] of z.walls) {
-              const ox = z.x - Math.max(wx - a, Math.min(wx + a, z.x)), oy = z.y - Math.max(wy - b, Math.min(wy + b, z.y)), d = Math.hypot(ox, oy);
+              const rx = z.wd(z.x - wx), ox = rx - Math.max(-a, Math.min(a, rx)), oy = z.y - Math.max(wy - b, Math.min(wy + b, z.y)), d = Math.hypot(ox, oy);
               if (d < rad && d > 0) { z.x += ox / d * (rad - d); z.y += oy / d * (rad - d) }
             }
             if (slip && dt > 0) { z.vx = (z.x - x0) / dt; z.vy = (z.y - y0) / dt } // bater na parede trava
           }
           for (const o of z.ices) {
-            o.cd -= dt; if (cold || o.cd > 0 || Math.hypot(o.kx - z.x, o.ky - z.y) > .85) continue;
+            o.cd -= dt; if (cold || o.cd > 0 || Math.hypot(z.wd(o.kx - z.x), o.ky - z.y) > .85) continue;
             o.cd = 5; frozen = 2.6; SFX.ice();
           }
           for (const o of z.saws) {
             const p = (z.time + o.ph) % SAWT, on = p < SAWT * .6; // 60% do tempo em cima, 40% escondida
             o.up += ((on ? 1 : 0) - o.up) * Math.min(1, dt * 12); o.off = Math.sin(p / (SAWT * .6) * TAU) * .55 * (on ? 1 : 0);
-            if (o.up < .6 || S.inv > 0 || Math.hypot(o.x + (o.ax === 'x' ? o.off : 0) - z.x, o.y + (o.ax === 'y' ? o.off : 0) - z.y) > 1) continue;
+            if (o.up < .6 || S.inv > 0 || Math.hypot(z.wd(o.x + (o.ax === 'x' ? o.off : 0) - z.x), o.y + (o.ax === 'y' ? o.off : 0) - z.y) > 1) continue;
             if (S.shield) { S.shield = false; S.inv = 1; SFX.pop(); continue }
             S.hearts--; S.hitOnce = true; S.inv = 1.8; S.shake = .4; flashT = .4; SFX.hit();
             if (S.hearts <= 0) { gameOver(); return }
           }
           z.coins = z.coins.filter(c => {
-            if (Math.hypot(c.position.x - z.x, c.position.z - z.y) > (hasPow('reach') ? 1.5 : 1)) return true;
-            z.sc.remove(c); S.acorns++; SFX.acorn(); bump('acorns', 1); return false
+            if (Math.hypot(z.wd(c.x - z.x), c.y - z.y) > (hasPow('reach') ? 1.5 : 1)) return true;
+            c.g.parent.remove(c.g); S.acorns++; SFX.acorn(); bump('acorns', 1); return false
           });
-          if (Math.hypot(z.exit.position.x - z.x, z.exit.position.z - z.y) < .9) gameOver(true);
+          if (Math.hypot(z.wd(z.ex - z.x), z.ey - z.y) < .9) gameOver(true);
         }
         function drawMaze() {
           const z = S.mz, k = .12, asp = camera.aspect, d = 18.5 / Math.min(1, asp), vh = d * .41, half = z.n * CELL / 2 + 1;
           // a câmara segue a personagem, mas não sai do labirinto (em cima deixa espaço para os botões)
           const lx = Math.max(0, half - vh * asp), ly = Math.max(0, half - vh * .9), tx = Math.max(-lx, Math.min(lx, z.x)), ty = Math.max(-ly - (ly ? 3 : 0), Math.min(ly, z.y));
-          z.cx += (tx - z.cx) * k; z.cy += (ty - z.cy) * k;
-          z.me.position.set(z.x, 0, z.y); animChar(z.body, z.go && mode === 'play' ? t * 1.6 : t * .5);
+          z.cx += ((z.tun ? z.x : tx) - z.cx) * k; z.cy += ((z.tun ? z.y : ty) - z.cy) * k;
+          z.put(z.me, z.x, z.y); animChar(z.body, z.go && mode === 'play' ? t * 1.6 : t * .5);
           z.me.visible = !(S.inv > 0 && Math.floor(t * 14) % 2); z.bub.visible = S.shield;
           for (const o of z.saws) { o.b.position.set(o.ax === 'x' ? o.off : 0, -.35 + .8 * o.up, o.ax === 'y' ? o.off : 0); o.b.rotation.y = t * 14 }
           const sh = S.shake > 0 ? (rnd() - .5) * .3 : 0;
-          z.arrow.rotation.y = Math.atan2(z.x - z.exit.position.x, z.y - z.exit.position.z);
-          z.ring.rotation.y = t * 1.5; for (const c of z.coins) c.userData.spin.rotation.y = t * 3;
-          mcam.aspect = asp; mcam.updateProjectionMatrix();
-          mcam.position.set(z.cx + sh, d * .9, z.cy + d * .44 + sh); mcam.lookAt(z.cx, 0, z.cy);
+          z.arrow.rotation.y = Math.atan2(z.wd(z.x - z.ex), z.y - z.ey);
+          z.ring.rotation.y = t * 1.5; for (const c of z.coins) c.spin.rotation.y = t * 3;
+          mcam.aspect = asp; mcam.fov = z.tun ? camera.fov : 45; mcam.updateProjectionMatrix();
+          if (z.tun) { // dentro do túnel, atrás da personagem: o túnel roda para ela ficar sempre em baixo
+            z.rt.rotation.z = -z.cx / z.RT; const up = Math.min(1, 5.2 - z.RT); // nunca a mais de 5,2 do chão, para a personagem não ficar longe
+            mcam.position.set(sh, up + sh, z.cy + 5); mcam.lookAt(0, -z.RT + 1.6, z.cy - 5);
+          } else mcam.position.set(z.cx + sh, d * .9, z.cy + d * .44 + sh), mcam.lookAt(z.cx, 0, z.cy);
           renderer.render(z.sc, mcam);
         }
 
@@ -3394,25 +3427,27 @@
         if (!document.fullscreenEnabled && !document.documentElement.requestFullscreen) $('full').hidden = true;
         function again() { if (S?.duo && mode === 'over') startDuo(); else if (S?.race && mode === 'over') backToRoom(); else if (S?.lvl && mode === 'over') startLevel(Math.min(LEVELS.length - 1, S.lvl.i + (S.won ? 1 : 0))); else start() }
         /* ---- níveis: 5 por tema, sempre com a mesma toca ---- */
-        const LEVELS = Array.from({ length: 50 }, (_, i) => { // uma queda, um labirinto, uma queda…
-          const f = i >> 1, theme = THEMES[Math.floor(i / 10)].id, seed = 7001 + f * 977;
-          if (i % 2) return { i, theme, seed: seed + 13, maze: 8 + (f >> 1), zone: f % 5, hint: f < 5 };
+        const LEVELS = Array.from({ length: 75 }, (_, i) => { // uma queda, um labirinto, um túnel, uma queda…
+          const f = Math.floor(i / 3), theme = THEMES[Math.floor(i / 15)].id, seed = 7001 + f * 977;
+          if (i % 3 === 2) return { i, f, theme, seed: seed + 29, maze: 8 + (f >> 2), rows: 10 + Math.floor(f * .8), zone: f % 5, hint: f < 5 }; // casas à volta × casas de comprimento
+          if (i % 3 === 1) return { i, f, theme, seed: seed + 13, maze: 8 + (f >> 1), zone: f % 5, hint: f < 5 };
           const len = 500 + f * 50; return { i, len, base: f * 20, seed, coins: Math.round(len * 0.05), theme }
         });
+        const TNICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2.6"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6M20.7 17l-5.200-3M3.300 17l5.200-3"/></g></svg>';
         const MZICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h18v18H8V8h8v8h-4" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
         const lvStars = m => { const n = (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); return '★'.repeat(n) + (n < 3 ? '<i>' + '★'.repeat(3 - n) + '</i>' : '') };
         function renderLevels() {
           const now = LEVELS.findIndex(l => !(lvs[l.i] & 1));
           $('lvlist').innerHTML = THEMES.map(t => '<h3>' + t.name + '</h3><div class="lvs">' + LEVELS.filter(l => l.theme === t.id).map(l => {
             const m = lvs[l.i] || 0, open = l.i === 0 || m & 1 || lvs[l.i - 1] & 1, n = (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
-            return '<button class="lv' + (l.maze && open ? ' mz' : '') + (l.i === now ? ' now' : '') + '" data-i="' + l.i + '"' + (open ? '' : ' disabled') + ' aria-label="Nível ' + (l.i + 1) + (l.maze ? ', labirinto' : '') + (open ? ', ' + n + ' de 3 estrelas' : ', fechado') + '"><span>' + (l.i + 1) + (l.maze ? MZICO : '') + '</span><span class="lst">' + (open ? lvStars(m) : '') + '</span></button>'
+            return '<button class="lv' + (l.maze && open ? l.rows ? ' tn' : ' mz' : '') + (l.i === now ? ' now' : '') + '" data-i="' + l.i + '"' + (open ? '' : ' disabled') + ' aria-label="Nível ' + (l.i + 1) + (l.rows ? ', túnel labirinto' : l.maze ? ', labirinto' : '') + (open ? ', ' + n + ' de 3 estrelas' : ', fechado') + '"><span>' + (l.i + 1) + (l.rows ? TNICO : l.maze ? MZICO : '') + '</span><span class="lst">' + (open ? lvStars(m) : '') + '</span></button>'
           }).join('') + '</div>').join('');
         }
         function startLevel(i) {
           const l = LEVELS[i]; ensureGoals(); setTheme(l.theme); reset(l.seed, null, null, l);
           if (l.maze) { S.mz = buildMaze(l); S.hearts = hasPow('heart2') ? 4 : 3 }
           mode = 'play'; hudKey = ''; show(null); SFX.power(); last = performance.now(); toast('Nível ' + (i + 1));
-          if (l.maze) gToast('Labirinto! Cuidado com as serras · apanha ' + S.mz.need + ' moedas');
+          if (l.maze) gToast((l.rows ? 'Túnel labirinto!' : 'Labirinto!') + ' Cuidado com as serras · apanha ' + S.mz.need + ' moedas');
           else { gToast('Chega aos ' + l.len + ' m · apanha ' + l.coins + ' moedas'); bump('runs', 1) }
         }
         $('lvlist').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) startLevel(+b.dataset.i) });
@@ -4200,7 +4235,7 @@
 
         /* ================= arranque ================= */
         const H = window.claude?.hot;
-        function hot() { H?.snapshot?.(() => ({ best, muted, musicOff, bank, stars, owned, charId, upg, goals, tickets, lvs2: lvs })) }
+        function hot() { H?.snapshot?.(() => ({ best, muted, musicOff, bank, stars, owned, charId, upg, goals, tickets, lvs3: lvs })) }
         function boot(d) {
           load();
           if (d) {
@@ -4212,7 +4247,7 @@
             if (d.upg && typeof d.upg === 'object') for (const k in upg) upg[k] = Math.max(upg[k], +d.upg[k] || 0);
             if (typeof d.charId === 'string' && owned.includes(d.charId)) charId = d.charId;
             if (d.tickets > tickets) tickets = d.tickets;
-            (d.lvs2 ? cleanLvs(d.lvs2) : oldLvs(d.lvs)).forEach((x, i) => { lvs[i] = (lvs[i] || 0) | x });
+            (d.lvs3 ? cleanLvs(d.lvs3) : oldLvs(d.lvs2, d.lvs)).forEach((x, i) => { lvs[i] = (lvs[i] || 0) | x });
             if (d.goals && typeof d.goals === 'object' && !Object.keys(goals).length) goals = d.goals;
           }
           if (!owned.includes(charId)) charId = 'raposa';

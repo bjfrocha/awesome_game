@@ -22,9 +22,10 @@ Depois de instalado, joga-se sem Internet, menos o modo Online. Para se poder in
 ## Modos de jogo
 
 - **Toca sem fim** (botão "Cair na toca"): cais até perderes todos os corações e tentas bater o teu recorde. Quanto mais fundo, mais depressa e com mais armadilhas.
-- **Níveis:** 50 níveis, 10 em cada tema, com uma queda e um labirinto à vez. Chega à argola dourada para abrir o nível seguinte. Cada nível é sempre igual e tem 3 estrelas para ganhar. Não contam para o recorde nem têm presentes secretos.
+- **Níveis:** 75 níveis, 15 em cada tema, com uma queda, um labirinto e um túnel labirinto à vez. Chega à argola dourada para abrir o nível seguinte. Cada nível é sempre igual e tem 3 estrelas para ganhar. Não contam para o recorde nem têm presentes secretos.
   - **Quedas:** dos 500 aos 1700 metros. As estrelas são chegar ao fim, não perder corações e apanhar as moedas pedidas.
   - **Labirintos:** vistos de cima, cheios de becos sem saída e cada vez maiores, das 8×8 às 20×20 casas. Andas com as setas (ou W, A, S e D) ou arrastas o dedo para onde queres ir. Na Floresta, uma seta dourada aponta para a saída; nos outros temas, não há ajuda. As estrelas são encontrar a saída, sair a tempo e apanhar as moedas pedidas. Começas com 3 corações: as **serras** sobem do chão, varrem o corredor e tiram um coração; o **gelo** escorrega e os cristais congelam-te, e andas mais devagar.
+  - **Túneis labirinto:** um labirinto enrolado à volta da toca, visto por dentro. Andas para a frente e para trás e dás a volta pelas paredes e pelo teto, até à saída lá ao fundo. Os controlos, as serras, o gelo e as estrelas são como nos labirintos.
 - **2 jogadores no mesmo ecrã:** cada um escreve o seu nome; o primeiro roda com A e D e anda com W e S, o segundo roda com ← → e anda com ↑ ↓. As personagens empurram-se uma à outra!
 - **Online:** os amigos entram na mesma sala com um código e fazem uma corrida pela mesma toca. Durante a corrida veem-se todos os jogadores, cada um com a sua cor, uma lista com a distância de cada um e um mapa que mostra quem vai à frente e quem ficou para trás. É preciso Internet. Quem sai a meio, ou perde a ligação, pode voltar a entrar com o mesmo código.
 

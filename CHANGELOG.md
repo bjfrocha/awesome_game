@@ -2,6 +2,11 @@
 
 As versões seguem o formato `maior.menor.correção`, explicado no [README](README.md#versões).
 
+## 1.1.0 (2026-12-26)
+
+- **Túneis labirinto:** 25 níveis novos, com o labirinto enrolado por dentro da toca. Passam a ser 75 níveis: queda, labirinto e túnel à vez.
+- As estrelas já ganhas mantêm-se, mas os números dos níveis mudaram.
+
 ## 1.0.0 (2026-12-26)
 
 Primeira versão numerada.
